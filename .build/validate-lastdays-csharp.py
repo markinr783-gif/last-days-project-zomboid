@@ -1081,3 +1081,30 @@ if failed_mobile_lifecycle_checks:
         print(f"  - {name}")
     sys.exit(1)
 print(f"Mobile lifecycle input validation passed: {len(mobile_lifecycle_checks)} checks.")
+
+
+# Survival simulation must be resilient to long Android resume frames and invalid tuning.
+survival_path = SOURCE_ROOT / "SurvivalStats.cs"
+survival = survival_path.read_text(encoding="utf-8")
+survival_checks = {
+    "survival update caps unusually large frame delta": "float delta = Mathf.Clamp(Time.deltaTime, 0f, 0.1f);" in survival,
+    "hunger, thirst and starvation damage use the capped delta": all(
+        expr in survival for expr in (
+            "Hunger - 0.045f * delta", "Thirst - 0.075f * delta",
+            "Health - 1.4f * delta",
+        )
+    ),
+    "stamina drain and recovery use the capped delta":
+        "Stamina - 18f * delta" in survival and "Stamina + 14f * delta" in survival,
+    "stamina recovery delay rejects NaN and infinity":
+        "float.IsNaN(staminaRecoveryDelay)" in survival
+        and "float.IsInfinity(staminaRecoveryDelay)" in survival,
+    "stamina recovery delay is bounded": "Mathf.Clamp(staminaRecoveryDelay, 0f, 10f)" in survival,
+}
+failed_survival_checks = [name for name, passed in survival_checks.items() if not passed]
+if failed_survival_checks:
+    print("\\nSURVIVAL RESUME SAFETY VALIDATION FAILED:")
+    for name in failed_survival_checks:
+        print(f"  - {name}")
+    sys.exit(1)
+print(f"Survival resume safety validation passed: {len(survival_checks)} checks.")
