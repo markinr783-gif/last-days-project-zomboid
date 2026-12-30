@@ -37,7 +37,7 @@ jobs:
         env:
           UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
         with:
-          projectPath: project-zomboid-3d
+          projectPath: .
           unityVersion: 2022.3.62f3
           targetPlatform: Android
           buildMethod: LastDays.Editor.AndroidBuild.PerformBuild
