@@ -106,8 +106,34 @@ namespace LastDays
             return Mathf.Clamp(value, min, max);
         }
 
+        private bool applicationPaused;
+        private int resumeGraceFrames;
+
+        private void OnApplicationPause(bool paused)
+        {
+            applicationPaused = paused;
+            if (!paused) resumeGraceFrames = 2;
+        }
+
+        private void OnApplicationFocus(bool hasFocus)
+        {
+            applicationPaused = !hasFocus;
+            if (hasFocus) resumeGraceFrames = 2;
+        }
+
         private void Update()
         {
+            if (applicationPaused) return;
+            if (resumeGraceFrames > 0)
+            {
+                // CharacterController.SimpleMove uses the raw frame delta internally.
+                // Skip its first resumed frames so a suspended Android frame cannot
+                // propel infected through walls or across the street.
+                if (controller != null && controller.enabled) controller.SimpleMove(Vector3.zero);
+                resumeGraceFrames--;
+                return;
+            }
+
             GameBootstrap game = GameBootstrap.Instance;
             if (game == null || game.IsGameOver) return;
             if (target == null && game.Player != null)
