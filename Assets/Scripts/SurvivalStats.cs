@@ -17,26 +17,37 @@ namespace LastDays
         [SerializeField] private float staminaRecoveryDelay = 0.8f;
         private float staminaRecoveryAt;
 
+        private void Awake()
+        {
+            // Serialized values can be overridden by damaged prefabs or scripts.
+            if (float.IsNaN(staminaRecoveryDelay) || float.IsInfinity(staminaRecoveryDelay))
+                staminaRecoveryDelay = 0.8f;
+            staminaRecoveryDelay = Mathf.Clamp(staminaRecoveryDelay, 0f, 10f);
+        }
+
         private void Update()
         {
             if (Health <= 0f) return;
 
-            Hunger = Mathf.Max(0f, Hunger - 0.045f * Time.deltaTime);
-            Thirst = Mathf.Max(0f, Thirst - 0.075f * Time.deltaTime);
+            // Prevent a long frame after Android resumes from consuming hours of
+            // survival needs or instantly draining the survivor's health.
+            float delta = Mathf.Clamp(Time.deltaTime, 0f, 0.1f);
+            Hunger = Mathf.Max(0f, Hunger - 0.045f * delta);
+            Thirst = Mathf.Max(0f, Thirst - 0.075f * delta);
 
             if (Hunger <= 0f || Thirst <= 0f)
-                Health = Mathf.Max(0f, Health - 1.4f * Time.deltaTime);
+                Health = Mathf.Max(0f, Health - 1.4f * delta);
 
             bool isActuallySprinting = GameBootstrap.Instance != null &&
                 GameBootstrap.Instance.Player != null && GameBootstrap.Instance.Player.IsSprinting;
             if (isActuallySprinting && Stamina > 0f)
             {
-                Stamina = Mathf.Max(0f, Stamina - 18f * Time.deltaTime);
+                Stamina = Mathf.Max(0f, Stamina - 18f * delta);
                 staminaRecoveryAt = Time.time + staminaRecoveryDelay;
             }
             else if (Time.time >= staminaRecoveryAt)
             {
-                Stamina = Mathf.Min(100f, Stamina + 14f * Time.deltaTime);
+                Stamina = Mathf.Min(100f, Stamina + 14f * delta);
             }
         }
 
