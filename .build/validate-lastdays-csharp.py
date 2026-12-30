@@ -5,8 +5,8 @@ from tree_sitter import Language, Parser
 import tree_sitter_c_sharp
 
 ROOT = Path(__file__).resolve().parents[1]
-SOURCE_ROOT = ROOT / "project-zomboid-3d" / "Assets" / "Scripts"
-EDITOR_ROOT = ROOT / "project-zomboid-3d" / "Assets" / "Editor"
+SOURCE_ROOT = ROOT / "Assets" / "Scripts"
+EDITOR_ROOT = ROOT / "Assets" / "Editor"
 
 language = Language(tree_sitter_c_sharp.language())
 parser = Parser(language)
@@ -1041,7 +1041,7 @@ android_workflow_checks = {
         and "- name: Check Unity license secret\n        shell: bash\n        env:" in workflow_text,
     "Unity builder uses the pinned project editor version": "unityVersion: 2022.3.62f3" in workflow_text,
     "Android workflow calls the project's build entry point": "LastDays.Editor.AndroidBuild.PerformBuild" in workflow_text,
-    "Android workflow verifies and uploads the generated APK": workflow_text.count("project-zomboid-3d/Build/Android/LastDays-Android.apk") >= 2
+    "Android workflow verifies and uploads the generated APK": workflow_text.count("Build/Android/LastDays-Android.apk") >= 2
         and "actions/upload-artifact@v4" in workflow_text,
     "Android workflow checks APK archive integrity":
         "zipfile.ZipFile(apk)" in workflow_text and "archive.testzip()" in workflow_text,

@@ -17,8 +17,8 @@ jobs:
       - name: Restore Unity Library cache
         uses: actions/cache@v4
         with:
-          path: project-zomboid-3d/Library
-          key: unity-library-android-2022.3.62f3-${{ hashFiles('project-zomboid-3d/Packages/manifest.json', 'project-zomboid-3d/ProjectSettings/ProjectVersion.txt') }}
+          path: Library
+          key: unity-library-android-2022.3.62f3-${{ hashFiles('Packages/manifest.json', 'ProjectSettings/ProjectVersion.txt') }}
           restore-keys: |
             unity-library-android-2022.3.62f3-
 
@@ -48,7 +48,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          APK="project-zomboid-3d/Build/Android/LastDays-Android.apk"
+          APK="Build/Android/LastDays-Android.apk"
           test -s "$APK"
           file "$APK"
           ls -lh "$APK"
@@ -60,7 +60,7 @@ jobs:
           import zipfile
           from pathlib import Path
 
-          apk = Path("project-zomboid-3d/Build/Android/LastDays-Android.apk")
+          apk = Path("Build/Android/LastDays-Android.apk")
           if not apk.is_file() or apk.stat().st_size == 0:
               raise SystemExit("APK is missing or empty")
           with zipfile.ZipFile(apk) as archive:
@@ -84,6 +84,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: LastDays-Android-ARM64-APK
-          path: project-zomboid-3d/Build/Android/LastDays-Android.apk
+          path: Build/Android/LastDays-Android.apk
           if-no-files-found: error
           retention-days: 30

@@ -8,7 +8,7 @@ A standalone Unity 3D survival prototype inspired by the systems-driven zombie s
 - Android device with OpenGL ES 3.0-capable GPU recommended
 
 ## Open
-Open the `project-zomboid-3d` folder in Unity Hub. The prototype creates its test world at runtime, so no imported asset packs or manually-authored scene are required.
+Open this repository folder directly in Unity Hub. The prototype creates its test world at runtime, so no imported asset packs or manually-authored scene are required.
 
 ## Android build
 
@@ -25,11 +25,11 @@ There are two cloud build paths. **Unity Build Automation** is the phone-friendl
 One-time setup in [Unity Dashboard](https://dashboard.unity.com/):
 
 1. Open **Development → Build Automation → Get started**.
-2. In **Source control**, connect the public Git repository `https://github.com/markinr783-gif/unity-mobile-studio.git`. Select GitHub if you want to authorize through GitHub, or use the manual Git setup for the public repository.
+2. In **Source control**, connect the public Git repository `https://github.com/markinr783-gif/last-days-project-zomboid.git`. Select GitHub if you want to authorize through GitHub, or use the manual Git setup for the public repository.
 3. Create a build configuration with these exact values:
    - **Target name:** `LastDays-Android`
-   - **Branch:** `feature/project-zomboid-android`
-   - **Project subfolder path:** `project-zomboid-3d`
+   - **Branch:** `main`
+   - **Project subfolder path:** leave empty (Unity project is at repository root)
    - **Unity version:** `2022.3.62f3` (manual selection; auto-detection previously returned a GitHub Contents 404 for this nested project)
    - **Platform:** Android
    - **Build output:** APK (leave **Build app bundles (.aab)** disabled)
