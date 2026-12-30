@@ -184,7 +184,7 @@ namespace LastDays
             if ((flags & CollisionFlags.Above) != 0 && verticalVelocity > 0f)
                 verticalVelocity = 0f;
 
-            if (attackCooldown > 0f) attackCooldown -= Time.deltaTime;
+            if (attackCooldown > 0f) attackCooldown = Mathf.Max(0f, attackCooldown - movementDelta);
             UpdateCamera();
             UpdateLocomotionAnimation(input);
             UpdateAttackAnimation();
@@ -290,9 +290,10 @@ namespace LastDays
         private void UpdateLocomotionAnimation(Vector2 input)
         {
             if (leftLegPivot == null || rightLegPivot == null) return;
+            float animationDelta = Mathf.Clamp(Time.deltaTime, 0f, 0.05f);
             float amount = Mathf.Clamp01(input.magnitude);
-            if (amount > 0.02f) animationPhase += Time.deltaTime * (IsSprinting ? 11f : (IsSneaking ? 3.8f : 7f)) * amount;
-            else animationPhase = Mathf.MoveTowards(animationPhase, 0f, Time.deltaTime * 5f);
+            if (amount > 0.02f) animationPhase += animationDelta * (IsSprinting ? 11f : (IsSneaking ? 3.8f : 7f)) * amount;
+            else animationPhase = Mathf.MoveTowards(animationPhase, 0f, animationDelta * 5f);
             float swing = Mathf.Sin(animationPhase) * 34f * amount;
             leftLegPivot.localRotation = Quaternion.Euler(swing, 0f, 0f);
             rightLegPivot.localRotation = Quaternion.Euler(-swing, 0f, 0f);
@@ -303,7 +304,8 @@ namespace LastDays
         private void UpdateAttackAnimation()
         {
             if (attackAnimationTimer <= 0f) return;
-            attackAnimationTimer = Mathf.Max(0f, attackAnimationTimer - Time.deltaTime);
+            float animationDelta = Mathf.Clamp(Time.deltaTime, 0f, 0.05f);
+            attackAnimationTimer = Mathf.Max(0f, attackAnimationTimer - animationDelta);
             float progress = 1f - attackAnimationTimer / 0.28f;
             float strike = Mathf.Sin(progress * Mathf.PI) * 105f;
             if (rightArmPivot != null)
@@ -318,6 +320,7 @@ namespace LastDays
             ResolveCamera();
             if (playerCamera == null) return;
             ApplyCameraMode();
+            float cameraDelta = Mathf.Clamp(Time.deltaTime, 0f, 0.05f);
             Vector3 target = transform.position + Vector3.up * 0.8f;
             if (IsIsometric)
             {
@@ -337,9 +340,9 @@ namespace LastDays
                 {
                     playerCamera.transform.position = Vector3.SmoothDamp(
                         playerCamera.transform.position, desiredPosition, ref cameraFollowVelocity,
-                        cameraFollowSmoothTime, Mathf.Infinity, Time.deltaTime);
+                        cameraFollowSmoothTime, Mathf.Infinity, cameraDelta);
                     playerCamera.transform.rotation = Quaternion.Slerp(
-                        playerCamera.transform.rotation, desiredRotation, 1f - Mathf.Exp(-12f * Time.deltaTime));
+                        playerCamera.transform.rotation, desiredRotation, 1f - Mathf.Exp(-12f * cameraDelta));
                 }
             }
             else
