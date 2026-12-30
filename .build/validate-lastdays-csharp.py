@@ -1108,3 +1108,47 @@ if failed_survival_checks:
         print(f"  - {name}")
     sys.exit(1)
 print(f"Survival resume safety validation passed: {len(survival_checks)} checks.")
+
+
+# Android resume must not let infected SimpleMove consume a long suspended frame.
+zombie_resume_checks = {
+    "infected pause state is tracked": "private bool applicationPaused;" in zombie,
+    "infected skip movement while app is paused": "if (applicationPaused) return;" in zombie,
+    "infected get two grace frames after resume": "if (hasFocus) resumeGraceFrames = 2;" in zombie
+        and "if (!paused) resumeGraceFrames = 2;" in zombie,
+    "infected SimpleMove is neutral during resume grace": "controller.SimpleMove(Vector3.zero);" in zombie
+        and "resumeGraceFrames--;" in zombie,
+}
+failed_zombie_resume_checks = [
+    name for name, passed in zombie_resume_checks.items() if not passed
+]
+if failed_zombie_resume_checks:
+    print("\\nINFECTED ANDROID RESUME VALIDATION FAILED:")
+    for name in failed_zombie_resume_checks:
+        print(f"  - {name}")
+    sys.exit(1)
+print(f"Infected Android resume validation passed: {len(zombie_resume_checks)} checks.")
+
+# Player camera and animation smoothing also use bounded deltas after Android resume.
+player_visual_delta_checks = {
+    "player attack cooldown uses bounded movement delta":
+        "attackCooldown - movementDelta" in player,
+    "player locomotion animation delta is capped":
+        "float animationDelta = Mathf.Clamp(Time.deltaTime, 0f, 0.05f);" in player
+        and "animationPhase += animationDelta" in player,
+    "player attack animation delta is capped":
+        "attackAnimationTimer - animationDelta" in player,
+    "player camera smoothing delta is capped":
+        "float cameraDelta = Mathf.Clamp(Time.deltaTime, 0f, 0.05f);" in player
+        and "Mathf.Infinity, cameraDelta)" in player
+        and "-12f * cameraDelta" in player,
+}
+failed_player_visual_delta_checks = [
+    name for name, passed in player_visual_delta_checks.items() if not passed
+]
+if failed_player_visual_delta_checks:
+    print("\\nPLAYER RESUME VISUAL VALIDATION FAILED:")
+    for name in failed_player_visual_delta_checks:
+        print(f"  - {name}")
+    sys.exit(1)
+print(f"Player resume visual validation passed: {len(player_visual_delta_checks)} checks.")
