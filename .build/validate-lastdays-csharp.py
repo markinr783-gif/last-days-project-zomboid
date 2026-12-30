@@ -1039,6 +1039,18 @@ android_workflow_checks = {
     "Android workflow has a manual dispatch trigger": "workflow_dispatch:" in workflow_text,
     "Unity license preflight is a separate valid step": "- name: Check Unity license secret\\n" not in workflow_text
         and "- name: Check Unity license secret\n        shell: bash\n        env:" in workflow_text,
+    "personal license preflight requires license file and account credentials":
+        all(part in workflow_text for part in (
+            "UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}",
+            "UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}",
+            "UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}",
+            "for name in UNITY_LICENSE UNITY_EMAIL UNITY_PASSWORD;",
+        )),
+    "Unity builder receives personal license account credentials":
+        workflow_text.count("UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}") >= 2
+        and workflow_text.count("UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}") >= 2,
+    "Unity builder does not pass unsupported androidAppBundle input":
+        "androidAppBundle:" not in workflow_text,
     "Unity builder uses the pinned project editor version": "unityVersion: 2022.3.62f3" in workflow_text,
     "Android workflow calls the project's build entry point": "LastDays.Editor.AndroidBuild.PerformBuild" in workflow_text,
     "Android workflow verifies and uploads the generated APK": workflow_text.count("Build/Android/LastDays-Android.apk") >= 2
