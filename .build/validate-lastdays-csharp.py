@@ -2013,3 +2013,29 @@ if failed_save_transaction_checks:
         print(f"  - {name}")
     sys.exit(1)
 print(f"Save transaction validation passed: {len(save_transaction_checks)} checks.")
+
+
+# Android may deliver pause and focus callbacks in different orders. Keep the
+# infected AI suspended until both lifecycle signals confirm the app is active.
+infected_lifecycle_checks = {
+    "infected AI tracks pause and focus as independent lifecycle states":
+        "private bool applicationPaused;" in zombie
+        and "private bool applicationUnfocused;" in zombie
+        and "applicationPaused || applicationUnfocused" in zombie,
+    "focus callbacks do not overwrite the Android pause state":
+        "private void OnApplicationFocus(bool hasFocus)" in zombie
+        and "applicationUnfocused = !hasFocus;" in zombie
+        and "applicationPaused = !hasFocus;" not in zombie,
+    "resume grace frames remain after both lifecycle signals recover":
+        "if (!paused) resumeGraceFrames = 2;" in zombie
+        and "if (hasFocus) resumeGraceFrames = 2;" in zombie,
+}
+failed_infected_lifecycle_checks = [
+    name for name, passed in infected_lifecycle_checks.items() if not passed
+]
+if failed_infected_lifecycle_checks:
+    print("\\nINFECTED ANDROID LIFECYCLE VALIDATION FAILED:")
+    for name in failed_infected_lifecycle_checks:
+        print(f"  - {name}")
+    sys.exit(1)
+print(f"Infected Android lifecycle validation passed: {len(infected_lifecycle_checks)} checks.")
