@@ -1535,3 +1535,23 @@ if failed_player_visual_delta_checks:
         print(f"  - {name}")
     sys.exit(1)
 print(f"Player resume visual validation passed: {len(player_visual_delta_checks)} checks.")
+
+
+# Touch look input is a public boundary: malformed or accumulated pointer deltas
+# must never inject NaN into camera rotation or create a one-frame camera snap.
+look_input_checks = {
+    "look input rejects NaN and infinity":
+        "float.IsNaN(value.x)" in mobile_hud and "float.IsInfinity(value.x)" in mobile_hud
+        and "float.IsNaN(value.y)" in mobile_hud and "float.IsInfinity(value.y)" in mobile_hud,
+    "look input clamps accumulated pointer movement":
+        "Vector2.ClampMagnitude(lookDelta + value, 120f)" in mobile_hud,
+    "look input no longer adds raw pointer deltas":
+        "public static void AddLook(Vector2 value) { lookDelta += value; }" not in mobile_hud,
+}
+failed_look_input_checks = [name for name, passed in look_input_checks.items() if not passed]
+if failed_look_input_checks:
+    print("\\nMOBILE LOOK INPUT VALIDATION FAILED:")
+    for name in failed_look_input_checks:
+        print(f"  - {name}")
+    sys.exit(1)
+print(f"Mobile look input validation passed: {len(look_input_checks)} checks.")
