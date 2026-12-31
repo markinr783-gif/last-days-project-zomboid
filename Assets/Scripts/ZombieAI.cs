@@ -531,6 +531,15 @@ namespace LastDays
                 Transform obstacleTransform = obstacle.transform;
                 if (obstacleTransform == transform || obstacleTransform.IsChildOf(transform))
                     continue;
+
+                // Character colliders are navigation participants, not world
+                // geometry. Treating the survivor as a wall makes infected steer
+                // away at melee range; treating other infected as walls can make
+                // a dense horde deadlock. Crowd separation handles infected spacing.
+                if (obstacle.GetComponentInParent<ZombieAI>() != null ||
+                    obstacle.GetComponentInParent<PlayerController>() != null)
+                    continue;
+
                 if (hit.distance < nearestDistance)
                 {
                     nearestDistance = hit.distance;
