@@ -95,13 +95,14 @@ portrait_texture_checks = {
     "character preview uses a reusable antialiased portrait mask":
         "if (portraitMaskTexture != null) return portraitMaskTexture;" in mobile_hud
         and "Mathf.SmoothStep(0.91f, 1f, distance)" in mobile_hud,
-    "portrait preview uses shaped facial and clothing forms":
-        "DrawPortraitShape(" in portrait_preview
-        and "SkinPreviewColors[skinIndex]" in portrait_preview
-        and "HairPreviewColors[hairIndex]" in portrait_preview,
-    "portrait preview clamps appearance indices before selecting colours":
-        "Mathf.Clamp(skinToneIndex, 0, SkinPreviewColors.Length - 1)" in portrait_preview
-        and "Mathf.Clamp(hairColorIndex, 0, HairPreviewColors.Length - 1)" in portrait_preview,
+    "3D preview displays the isolated rendered survivor model":
+        "EnsureCharacterPreview();" in portrait_preview
+        and "characterPreviewCamera.Render();" in portrait_preview
+        and "characterPreviewTexture" in portrait_preview,
+    "3D preview camera and model are created from validated appearance selections":
+        "private void EnsureCharacterPreview()" in mobile_hud
+        and "Mathf.Clamp(skinToneIndex, 0, skin.Length - 1)" in mobile_hud
+        and "Mathf.Clamp(hairColorIndex, 0, hair.Length - 1)" in mobile_hud,
     "portrait height adapts to short landscape phone screens":
         "float previewHeight = height * 0.53f;" in character_draw,
     "random appearance button is visible in the editor":
