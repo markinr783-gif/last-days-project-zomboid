@@ -695,7 +695,8 @@ namespace LastDays
             if (characterPreviewCamera != null && characterPreviewTexture != null)
             {
                 characterPreviewCamera.targetTexture = characterPreviewTexture;
-                characterPreviewCamera.Render();
+                if (Event.current.type == EventType.Repaint)
+                    characterPreviewCamera.Render();
                 GUI.color = Color.white;
                 GUI.DrawTexture(new Rect(area.x + 8f * scale, area.y + 31f * scale,
                     area.width - 16f * scale, area.height - 62f * scale),
@@ -752,6 +753,7 @@ namespace LastDays
                 GameObject lightObject = new GameObject("LastDays Character Preview Light");
                 lightObject.hideFlags = HideFlags.HideAndDontSave;
                 lightObject.layer = CharacterPreviewLayer;
+                lightObject.transform.SetParent(cameraObject.transform, false);
                 Light previewLight = lightObject.AddComponent<Light>();
                 previewLight.type = LightType.Directional;
                 previewLight.intensity = 1.15f;
