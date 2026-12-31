@@ -1855,3 +1855,31 @@ if failed_crowd_dedup_checks:
 print(f"Infected crowd deduplication validation passed: {len(crowd_dedup_checks)} checks.")
 
 
+
+
+# Android display cutouts must not cover the main menu or survivor editor.
+safe_area_checks = {
+    "safe-area helper validates dimensions and falls back to full display":
+        "private static Rect GetSafeAreaRect()" in mobile_hud
+        and "Screen.safeArea" in mobile_hud
+        and "return new Rect(0f, 0f, Screen.width, Screen.height);" in mobile_hud,
+    "main menu panel is positioned and sized from the safe area":
+        "Rect safeArea = GetSafeAreaRect();" in mobile_hud[
+            mobile_hud.index("private void DrawMainMenu(bool showGameOver)"):
+            mobile_hud.index("private void DrawCharacterEditor()")
+        ]
+        and "safeArea.x + safeArea.width * 0.035f" in mobile_hud,
+    "survivor editor is centered and sized inside the safe area":
+        "Rect safeArea = GetSafeAreaRect();" in mobile_hud[
+            mobile_hud.index("private void DrawCharacterEditor()"):
+            mobile_hud.index("private void RandomizeAppearance()")
+        ]
+        and "safeArea.y + (safeArea.height - height) * 0.5f" in mobile_hud,
+}
+failed_safe_area_checks = [name for name, passed in safe_area_checks.items() if not passed]
+if failed_safe_area_checks:
+    print("\\nANDROID SAFE-AREA VALIDATION FAILED:")
+    for name in failed_safe_area_checks:
+        print(f"  - {name}")
+    sys.exit(1)
+print(f"Android safe-area validation passed: {len(safe_area_checks)} checks.")
