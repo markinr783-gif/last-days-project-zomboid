@@ -2384,12 +2384,9 @@ namespace LastDays
             hud?.SetMessage("Связь с лагерем потеряна. Теперь ты сам себе хозяин.");
         }
 
-        public bool Collect(PickupType type)
+        public bool CanCollect(PickupType type)
         {
             if (PlayerStats == null) return false;
-
-            // Inventory stacks are capped at 99. Do not consume a world pickup
-            // when its reward cannot be stored; the player can make room first.
             switch (type)
             {
                 case PickupType.Food:
@@ -2398,43 +2395,59 @@ namespace LastDays
                         hud?.SetMessage("НЕТ МЕСТА • Освободи слот для консервов.");
                         return false;
                     }
-                    PlayerStats.AddFoodItem();
-                    hasFood = true;
-                    supplies++;
-                    hud?.SetMessage("Консервы убраны в рюкзак. Нажми ЕДА, чтобы поесть.");
-                    break;
+                    return true;
                 case PickupType.Water:
                     if (PlayerStats.WaterBottles >= 99)
                     {
                         hud?.SetMessage("НЕТ МЕСТА • Освободи слот для воды.");
                         return false;
                     }
-                    PlayerStats.AddWaterItem();
-                    hasWater = true;
-                    supplies++;
-                    hud?.SetMessage("Бутылка воды в рюкзаке. Нажми ВОДА, чтобы пить.");
-                    break;
+                    return true;
                 case PickupType.Medkit:
                     if (PlayerStats.Medkits >= 99)
                     {
                         hud?.SetMessage("НЕТ МЕСТА • Освободи слот для аптечки.");
                         return false;
                     }
-                    PlayerStats.AddMedkitItem();
-                    hud?.SetMessage("Аптечка добавлена в рюкзак.");
-                    break;
+                    return true;
                 case PickupType.Ammo:
                     if (PlayerStats.AmmoBoxes >= 99)
                     {
                         hud?.SetMessage("НЕТ МЕСТА • Освободи слот для патронов.");
                         return false;
                     }
-                    PlayerStats.AddAmmo();
-                    hud?.SetMessage("Патроны подобраны и сохранены.");
-                    break;
+                    return true;
                 default:
                     Debug.LogWarning("[LastDays] Ignored an invalid pickup type.");
                     return false;
+            }
+        }
+
+        public bool Collect(PickupType type)
+        {
+            if (!CanCollect(type)) return false;
+            switch (type)
+            {
+                case PickupType.Food:
+                    PlayerStats.AddFoodItem();
+                    hasFood = true;
+                    supplies++;
+                    hud?.SetMessage("Консервы убраны в рюкзак. Нажми ЕДА, чтобы поесть.");
+                    break;
+                case PickupType.Water:
+                    PlayerStats.AddWaterItem();
+                    hasWater = true;
+                    supplies++;
+                    hud?.SetMessage("Бутылка воды в рюкзаке. Нажми ВОДА, чтобы пить.");
+                    break;
+                case PickupType.Medkit:
+                    PlayerStats.AddMedkitItem();
+                    hud?.SetMessage("Аптечка добавлена в рюкзак.");
+                    break;
+                case PickupType.Ammo:
+                    PlayerStats.AddAmmo();
+                    hud?.SetMessage("Патроны подобраны и сохранены.");
+                    break;
             }
 
             if (IsFreeRoam)
@@ -2450,6 +2463,8 @@ namespace LastDays
                 else
                     CurrentObjective = "Найдите консервы и воду (0/2).";
             }
+            // The caller marks the world pickup/container before this save, so
+            // inventory and world-removal state are flushed together.
             SaveGame();
             return true;
         }
@@ -2947,9 +2962,9 @@ namespace LastDays
             return false;
         }
 
-        public void CompleteCampObjective(string missionKey)
+        public bool CompleteCampObjective(string missionKey)
         {
-            if (!CanSearchCampObjective(missionKey)) return;
+            if (!CanSearchCampObjective(missionKey)) return false;
             if (missionKey == "camp_gate_part")
             {
                 campGatePartsFound = Mathf.Clamp(campGatePartsFound + 1, 0, 2);
@@ -3127,6 +3142,7 @@ namespace LastDays
                 hud?.SetSubtitle("АЛЕКС: Теперь у нас есть точное направление. Нужно показать координаты Марку.", 8f);
             }
             SaveGame();
+            return true;
         }
 
         public void OnZombieKilled(int infectedId)
