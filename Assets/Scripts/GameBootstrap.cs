@@ -108,6 +108,7 @@ namespace LastDays
         private bool hasWater;
         private bool importedPlayerModel;
         private bool appearanceRebuildPending;
+        private string worldStartupStage = "создание интерфейса";
         private bool sessionStarted;
         private float saveTimer;
         private Vector3 recentNoisePosition;
@@ -140,42 +141,80 @@ namespace LastDays
             Screen.sleepTimeout = SleepTimeout.NeverSleep;
             Screen.orientation = ScreenOrientation.LandscapeLeft;
 
-            // Create the start screen first so a later world-generation issue
-            // cannot leave the player with a blank screen.
-            hud = gameObject.AddComponent<MobileHUD>();
-            hud.Build();
-
+            // Keep the stage name visible when a startup exception is reported.
+            // This distinguishes a HUD issue from a particular world subsystem.
+            worldStartupStage = "создание интерфейса";
             try
             {
+                hud = gameObject.AddComponent<MobileHUD>();
+                hud.Build();
+
+                worldStartupStage = "создание корневого объекта мира";
                 worldRoot = new GameObject("Riverton World").transform;
+
+                worldStartupStage = "освещение и камера";
                 BuildLighting();
+
+                worldStartupStage = "город и жилые интерьеры";
                 BuildWorld();
+
+                worldStartupStage = "игрок";
                 BuildPlayer();
+
+                worldStartupStage = "зомби";
                 BuildZombies();
+
+                worldStartupStage = "предметы";
                 BuildPickups();
+
+                worldStartupStage = "контейнеры для поиска";
                 BuildSearchableContainers();
+
+                worldStartupStage = "радиостанция";
                 BuildRadioStation();
+
+                worldStartupStage = "лагерь выживших";
                 BuildSchoolCamp();
+
+                worldStartupStage = "аптека";
                 BuildPharmacy();
+
+                worldStartupStage = "больница";
                 BuildHospital();
+
+                worldStartupStage = "подземный тоннель";
                 BuildUndergroundTunnel();
+
+                worldStartupStage = "промышленная зона";
                 BuildIndustrialDistrict();
+
+                worldStartupStage = "автостанция";
                 BuildBusStation();
+
+                worldStartupStage = "ретранслятор";
                 BuildRelayStation();
+
+                worldStartupStage = "финальная точка";
                 BuildFinalCheckpoint();
+
+                worldStartupStage = "проверка игровой камеры";
                 Camera startupCamera = Camera.main;
                 if (startupCamera == null) startupCamera = FindObjectOfType<Camera>();
                 WorldReady = Player != null && PlayerStats != null &&
                     startupCamera != null && startupCamera.isActiveAndEnabled;
                 if (!WorldReady)
                     throw new System.InvalidOperationException("Игрок или игровая камера не были созданы.");
+
+                worldStartupStage = "готово";
                 Debug.Log("[LastDays] World initialization completed. Player and camera are ready.");
             }
             catch (System.Exception exception)
             {
                 WorldReady = false;
-                WorldStartupError = exception.GetType().Name + ": " + exception.Message;
-                Debug.LogError("[LastDays] World initialization failed: " + WorldStartupError);
+                WorldStartupError = worldStartupStage + " — " +
+                    exception.GetType().Name + ": " + exception.Message;
+                Debug.LogError("[LastDays] World initialization failed during '" +
+                    worldStartupStage + "': " + exception);
                 Debug.LogException(exception);
                 hud?.SetMessage("ОШИБКА ЗАПУСКА МИРА\\n" + WorldStartupError);
             }
