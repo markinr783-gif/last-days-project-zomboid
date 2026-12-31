@@ -116,10 +116,12 @@ portrait_texture_checks = {
     "choice rows reject empty arrays and clamp stored indices":
         "if (options == null || options.Length == 0) return 0;" in choice_draw
         and "selected = Mathf.Clamp(selected, 0, options.Length - 1);" in choice_draw,
-    "survivor name is limited to 22 characters when saved":
-        "survivorName = GUI.TextField" in character_draw
-        and "22, field" in character_draw
-        and "safeName.Substring(0, 22)" in profile_save,
+    "survivor name is normalized on load and save":
+        "NormalizeSurvivorName(" in mobile_hud
+        and "char.IsControl(safeCharacters[i])" in mobile_hud
+        and 'safeCharacters[i] = \' \';' in mobile_hud
+        and 'safeName.Replace("  ", " ")' in mobile_hud
+        and "safeName.Substring(0, 22)" in mobile_hud,
     "saved appearance indices are bounded to their option lists":
         all(f"{field}Index = Mathf.Clamp({field}Index, 0, {array}.Length - 1);" in profile_save
             for field, array in (
