@@ -2384,31 +2384,57 @@ namespace LastDays
             hud?.SetMessage("Связь с лагерем потеряна. Теперь ты сам себе хозяин.");
         }
 
-        public void Collect(PickupType type)
+        public bool Collect(PickupType type)
         {
-            if (PlayerStats == null) return;
+            if (PlayerStats == null) return false;
+
+            // Inventory stacks are capped at 99. Do not consume a world pickup
+            // when its reward cannot be stored; the player can make room first.
             switch (type)
             {
                 case PickupType.Food:
+                    if (PlayerStats.FoodItems >= 99)
+                    {
+                        hud?.SetMessage("НЕТ МЕСТА • Освободи слот для консервов.");
+                        return false;
+                    }
                     PlayerStats.AddFoodItem();
                     hasFood = true;
                     supplies++;
                     hud?.SetMessage("Консервы убраны в рюкзак. Нажми ЕДА, чтобы поесть.");
                     break;
                 case PickupType.Water:
+                    if (PlayerStats.WaterBottles >= 99)
+                    {
+                        hud?.SetMessage("НЕТ МЕСТА • Освободи слот для воды.");
+                        return false;
+                    }
                     PlayerStats.AddWaterItem();
                     hasWater = true;
                     supplies++;
                     hud?.SetMessage("Бутылка воды в рюкзаке. Нажми ВОДА, чтобы пить.");
                     break;
                 case PickupType.Medkit:
+                    if (PlayerStats.Medkits >= 99)
+                    {
+                        hud?.SetMessage("НЕТ МЕСТА • Освободи слот для аптечки.");
+                        return false;
+                    }
                     PlayerStats.AddMedkitItem();
                     hud?.SetMessage("Аптечка добавлена в рюкзак.");
                     break;
                 case PickupType.Ammo:
+                    if (PlayerStats.AmmoBoxes >= 99)
+                    {
+                        hud?.SetMessage("НЕТ МЕСТА • Освободи слот для патронов.");
+                        return false;
+                    }
                     PlayerStats.AddAmmo();
                     hud?.SetMessage("Патроны подобраны и сохранены.");
                     break;
+                default:
+                    Debug.LogWarning("[LastDays] Ignored an invalid pickup type.");
+                    return false;
             }
 
             if (IsFreeRoam)
@@ -2425,6 +2451,7 @@ namespace LastDays
                     CurrentObjective = "Найдите консервы и воду (0/2).";
             }
             SaveGame();
+            return true;
         }
 
         public void ReachRadioStation()
