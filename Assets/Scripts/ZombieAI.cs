@@ -541,6 +541,14 @@ namespace LastDays
                 count = Physics.SphereCastNonAlloc(origin, radius, direction, obstacleHits,
                     distance, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
             }
+            // A still-saturated maximum buffer may have omitted the closest wall.
+            // Conservatively report an immediate obstacle instead of steering
+            // through geometry that was not represented in the returned hits.
+            if (count == obstacleHits.Length && obstacleHits.Length >= 64)
+            {
+                nearestHit.distance = 0f;
+                return true;
+            }
 
             float nearestDistance = float.PositiveInfinity;
             bool found = false;
