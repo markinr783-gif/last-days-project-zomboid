@@ -259,16 +259,24 @@ building_door_checks = {
         "other.GetComponentInParent<PlayerController>()" in building_door,
     "door detects infected through parent colliders":
         "other.GetComponentInParent<ZombieAI>()" in building_door,
-    "door tracks every actor collider without duplicate enter/stay counts":
-        "Dictionary<int," in building_door and "HashSet<int>" in building_door
-        and "colliderIds.Add(other.GetInstanceID());" in building_door
+    "door tracks each actor collider without duplicate enter/stay counts":
+        "Dictionary<int," in building_door and "HashSet<Collider>" in building_door
+        and "colliders.Add(other);" in building_door
         and "private void OnTriggerStay(Collider other)" in building_door,
     "door removes only the collider that actually exited":
-        "colliderIds.Remove(other.GetInstanceID());" in building_door
-        and "if (colliderIds.Count == 0)" in building_door
+        "colliders.Remove(other);" in building_door
+        and "if (colliders.Count == 0)" in building_door
         and "actorCollidersInside.Remove(actorId);" in building_door,
-    "door stays open until every tracked actor collider exits":
+    "door prunes destroyed or disabled occupants":
+        "private void RefreshOccupants()" in building_door
+        and "entry.Value.RemoveWhere(collider =>" in building_door
+        and "collider == null || !collider.enabled || !collider.gameObject.activeInHierarchy" in building_door
+        and "actorCollidersInside.Remove(actorsToRemove[i]);" in building_door,
+    "door stays open until every active actor collider exits":
         "wantsOpen = actorCollidersInside.Count > 0;" in building_door,
+    "door animation delta is bounded after Android resume":
+        "float frameDelta = Mathf.Clamp(Time.deltaTime, 0f, 0.05f);" in building_door
+        and "turnSpeed * frameDelta" in building_door,
     "door resets collider tracking when disabled":
         "actorCollidersInside.Clear();" in building_door and "wantsOpen = false;" in building_door,
     "door animation settings reject non-finite serialized values":
