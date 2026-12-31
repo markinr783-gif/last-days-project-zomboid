@@ -25,7 +25,7 @@ namespace LastDays
         private Vector3 knockbackVelocity;
         private float verticalVelocity;
         private Collider[] nearbyInfected = new Collider[12];
-        private readonly RaycastHit[] obstacleHits = new RaycastHit[8];
+        private RaycastHit[] obstacleHits = new RaycastHit[8];
         // Shared candidate angles avoid allocating an array for every infected.
         private static readonly float[] SteeringAngles = { 0f, -30f, 30f, -60f, 60f, -90f, 90f, 145f, -145f };
         private Transform[] animatedArms;
@@ -466,6 +466,16 @@ namespace LastDays
             nearestHit = default;
             int count = Physics.SphereCastNonAlloc(origin, radius, direction, obstacleHits,
                 distance, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+            // Dense interiors can return more colliders than the initial
+            // buffer can hold. Expand and retry on saturation so a nearby wall
+            // or doorway frame is not silently omitted from steering.
+            while (count == obstacleHits.Length && obstacleHits.Length < 64)
+            {
+                System.Array.Resize(ref obstacleHits, obstacleHits.Length * 2);
+                count = Physics.SphereCastNonAlloc(origin, radius, direction, obstacleHits,
+                    distance, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+            }
+
             float nearestDistance = float.PositiveInfinity;
             bool found = false;
             for (int i = 0; i < count; i++)
