@@ -362,9 +362,9 @@ namespace LastDays
                 {
                     playerCamera.transform.position = Vector3.SmoothDamp(
                         playerCamera.transform.position, desiredPosition, ref cameraFollowVelocity,
-                        cameraFollowSmoothTime, Mathf.Infinity, Time.deltaTime);
+                        cameraFollowSmoothTime, Mathf.Infinity, cameraDelta);
                     playerCamera.transform.rotation = Quaternion.Slerp(
-                        playerCamera.transform.rotation, desiredRotation, 1f - Mathf.Exp(-12f * Time.deltaTime));
+                        playerCamera.transform.rotation, desiredRotation, 1f - Mathf.Exp(-12f * cameraDelta));
                 }
             }
         }
