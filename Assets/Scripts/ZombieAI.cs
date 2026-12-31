@@ -26,6 +26,7 @@ namespace LastDays
         private float verticalVelocity;
         private Collider[] nearbyInfected = new Collider[12];
         private RaycastHit[] obstacleHits = new RaycastHit[8];
+        private RaycastHit[] visionHits = new RaycastHit[8];
         // Shared candidate angles avoid allocating an array for every infected.
         private static readonly float[] SteeringAngles = { 0f, -30f, 30f, -60f, 60f, -90f, 90f, 145f, -145f };
         private Transform[] animatedArms;
@@ -256,13 +257,36 @@ namespace LastDays
             float distance = ray.magnitude;
             if (distance <= 0.01f) return true;
 
-            if (Physics.Raycast(origin, ray / distance, out RaycastHit hit, distance,
-                Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+            // Ignore this infected's own body and hitboxes. Multi-part rigs may
+            // otherwise return a self-hit before the player or a real blocker.
+            int hitCount = Physics.RaycastNonAlloc(origin, ray / distance, visionHits,
+                distance, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+            while (hitCount == visionHits.Length && visionHits.Length < 64)
             {
-                Transform hitTransform = hit.transform;
-                return hitTransform == candidate || hitTransform.IsChildOf(candidate);
+                System.Array.Resize(ref visionHits, visionHits.Length * 2);
+                hitCount = Physics.RaycastNonAlloc(origin, ray / distance, visionHits,
+                    distance, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
             }
-            return true;
+
+            float nearestDistance = float.PositiveInfinity;
+            Transform nearestTransform = null;
+            for (int i = 0; i < hitCount; i++)
+            {
+                RaycastHit hit = visionHits[i];
+                if (hit.collider == null) continue;
+                Transform hitTransform = hit.transform;
+                if (hitTransform == transform || hitTransform.IsChildOf(transform)) continue;
+                if (hit.distance < nearestDistance)
+                {
+                    nearestDistance = hit.distance;
+                    nearestTransform = hitTransform;
+                }
+            }
+
+            // No world collider blocks the ray, or the first real hit belongs
+            // to the survivor. Closed doors and walls still correctly block sight.
+            return nearestTransform == null || nearestTransform == candidate ||
+                nearestTransform.IsChildOf(candidate);
         }
 
         private void CacheInfectedRig()
