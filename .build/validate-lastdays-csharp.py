@@ -54,6 +54,43 @@ print(f"C# syntax validation passed: {len(files)} source files parsed without er
 bootstrap_path = SOURCE_ROOT / "GameBootstrap.cs"
 bootstrap = bootstrap_path.read_text(encoding="utf-8")
 
+# Startup errors must identify the world subsystem that failed. The Unity
+# source parser cannot run the scene, so this guards the diagnostic path itself.
+awake_start = bootstrap.index("private void Awake()")
+awake_end = bootstrap.index("private void OnApplicationPause(bool paused)", awake_start)
+awake_source = bootstrap[awake_start:awake_end]
+startup_diagnostic_checks = {
+    "startup errors include the active subsystem and exception details":
+        'WorldStartupError = worldStartupStage + " — "' in awake_source
+        and "exception.GetType().Name + \": \" + exception.Message" in awake_source,
+    "startup diagnostics name the core generation stages":
+        all(f'worldStartupStage = "{stage}";' in awake_source for stage in (
+            "создание интерфейса",
+            "освещение и камера",
+            "город и жилые интерьеры",
+            "игрок",
+            "зомби",
+            "больница",
+            "промышленная зона",
+            "финальная точка",
+        )),
+    "HUD construction is covered by the startup exception boundary":
+        "try" in awake_source and "hud = gameObject.AddComponent<MobileHUD>();" in awake_source
+        and "hud.Build();" in awake_source,
+    "startup logs the complete exception stack trace":
+        "Debug.LogException(exception);" in awake_source,
+}
+failed_startup_diagnostics = [
+    name for name, passed in startup_diagnostic_checks.items() if not passed
+]
+if failed_startup_diagnostics:
+    print("\\nSTARTUP DIAGNOSTIC VALIDATION FAILED:")
+    for name in failed_startup_diagnostics:
+        print(f"  - {name}")
+    sys.exit(1)
+print(f"Startup diagnostic validation passed: {len(startup_diagnostic_checks)} checks.")
+
+
 # A mobile app can lose focus before Unity reports that it is paused. The game
 # must checkpoint on either lifecycle callback to protect recent progress.
 mobile_save_checks = {
