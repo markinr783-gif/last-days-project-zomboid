@@ -441,7 +441,7 @@ player = player_path.read_text(encoding="utf-8")
 startup_checks = {
     "new-game start is protected against repeated taps": "if (startInProgress) return;" in hud,
     "character appearance rebuild is awaited and its failure is checked before starting gameplay":
-        "while (bootstrap.AppearanceRebuildPending && waitFrames < 120)" in hud
+        "while (bootstrap != null && bootstrap.AppearanceRebuildPending && waitFrames < 120)" in hud
         and "bootstrap.AppearanceRebuildFailure" in hud
         and hud.index("bootstrap.AppearanceRebuildFailure") < hud.index("bootstrap.StartNewGame(freeRoam);"),
     "startup validates the world before entering gameplay":
