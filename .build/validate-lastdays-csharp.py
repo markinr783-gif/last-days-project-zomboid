@@ -1498,7 +1498,7 @@ print(f"Survival resume safety validation passed: {len(survival_checks)} checks.
 # Android resume must not let infected SimpleMove consume a long suspended frame.
 zombie_resume_checks = {
     "infected pause state is tracked": "private bool applicationPaused;" in zombie,
-    "infected skip movement while app is paused": "if (applicationPaused) return;" in zombie,
+    "infected skip movement while app is paused or unfocused": "if (applicationPaused || applicationUnfocused) return;" in zombie,
     "infected get two grace frames after resume": "if (hasFocus) resumeGraceFrames = 2;" in zombie
         and "if (!paused) resumeGraceFrames = 2;" in zombie,
     "infected resume grace skips all CharacterController movement": (
