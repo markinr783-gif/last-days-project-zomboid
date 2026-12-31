@@ -686,9 +686,31 @@ namespace LastDays
                 area.width - 16f * scale, 20f * scale), survivorName ?? "Алекс Морозов", label);
         }
 
+        private static string NormalizeSurvivorName(string value)
+        {
+            if (string.IsNullOrWhiteSpace(value))
+                return "Алекс Морозов";
+
+            char[] safeCharacters = value.ToCharArray();
+            for (int i = 0; i < safeCharacters.Length; i++)
+            {
+                if (char.IsControl(safeCharacters[i]))
+                    safeCharacters[i] = ' ';
+            }
+
+            string safeName = new string(safeCharacters).Trim();
+            while (safeName.Contains("  "))
+                safeName = safeName.Replace("  ", " ");
+            if (safeName.Length > 22)
+                safeName = safeName.Substring(0, 22).Trim();
+
+            return string.IsNullOrWhiteSpace(safeName) ? "Алекс Морозов" : safeName;
+        }
+
         private void LoadCharacterProfile()
         {
-            survivorName = PlayerPrefs.GetString("LastDays.CharacterName", "Алекс Морозов");
+            survivorName = NormalizeSurvivorName(
+                PlayerPrefs.GetString("LastDays.CharacterName", "Алекс Морозов"));
             skinToneIndex = Mathf.Clamp(PlayerPrefs.GetInt("LastDays.SkinTone", 1), 0, SkinToneNames.Length - 1);
             hairStyleIndex = Mathf.Clamp(PlayerPrefs.GetInt("LastDays.HairStyle", 0), 0, HairStyleNames.Length - 1);
             hairColorIndex = Mathf.Clamp(PlayerPrefs.GetInt("LastDays.HairColor", 1), 0, HairColorNames.Length - 1);
@@ -698,10 +720,7 @@ namespace LastDays
 
         private void SaveCharacterProfile()
         {
-            string safeName = string.IsNullOrWhiteSpace(survivorName)
-                ? "Алекс Морозов" : survivorName.Trim();
-            if (safeName.Length > 22) safeName = safeName.Substring(0, 22);
-            survivorName = safeName;
+            survivorName = NormalizeSurvivorName(survivorName);
             skinToneIndex = Mathf.Clamp(skinToneIndex, 0, SkinToneNames.Length - 1);
             hairStyleIndex = Mathf.Clamp(hairStyleIndex, 0, HairStyleNames.Length - 1);
             hairColorIndex = Mathf.Clamp(hairColorIndex, 0, HairColorNames.Length - 1);
