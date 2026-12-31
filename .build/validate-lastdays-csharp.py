@@ -296,6 +296,27 @@ world_persistence_checks = {
         world_pickup.count("PlayerPrefs.Save();") >= 1
         and searchable.count("PlayerPrefs.Save();") >= 1
         and "PlayerPrefs.Save();" in bootstrap,
+    "full inventory does not destroy a world pickup":
+        "if (!game.Collect(pickup.Type)) return false;" in world_pickup
+        and world_pickup.index("if (!game.Collect(pickup.Type)) return false;")
+        < world_pickup.index("pickup.collected = true;")
+        < world_pickup.index('PlayerPrefs.SetInt(pickup.persistenceKey, 1);'),
+    "full inventory does not consume a searchable supply container":
+        "if (!game.Collect(container.loot)) return false;" in searchable
+        and searchable.index("if (!game.Collect(container.loot)) return false;")
+        < searchable.index("container.searched = true;")
+        < searchable.index('PlayerPrefs.SetInt(container.persistenceKey, 1);'),
+    "all supply stacks reject overflow and invalid pickup types":
+        "public bool Collect(PickupType type)" in bootstrap
+        and all(part in bootstrap for part in (
+            "PlayerStats.FoodItems >= 99",
+            "PlayerStats.WaterBottles >= 99",
+            "PlayerStats.Medkits >= 99",
+            "PlayerStats.AmmoBoxes >= 99",
+            "default:",
+            'Debug.LogWarning("[LastDays] Ignored an invalid pickup type.");',
+            "return true;",
+        )),
 }
 failed_world_checks = [name for name, passed in world_persistence_checks.items() if not passed]
 if failed_world_checks:
