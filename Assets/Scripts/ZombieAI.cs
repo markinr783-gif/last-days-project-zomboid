@@ -429,6 +429,7 @@ namespace LastDays
 
                 // Clearance is the main priority; alignment breaks near-ties in
                 // favour of progress toward the target instead of circling walls.
+                // The fixed angle order also makes equal-score choices stable.
                 float alignment = Vector3.Dot(candidate, desiredDirection);
                 float score = clearance + alignment * 0.35f;
                 if (score > bestScore)
