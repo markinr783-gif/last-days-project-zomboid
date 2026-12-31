@@ -411,7 +411,7 @@ namespace LastDays
             const float probeDistance = 1.35f;
             const float probeRadius = 0.28f;
 
-            // Evaluate a fan of directions rather than committing to only two
+            // Evaluate a scored fan of directions rather than committing to only two
             // shoulders. This gives infected a chance to find narrow doorways,
             // pass around furniture and escape when both immediate sides are blocked.
             float bestScore = float.NegativeInfinity;
