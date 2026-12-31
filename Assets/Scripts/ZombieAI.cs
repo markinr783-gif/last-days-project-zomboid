@@ -26,6 +26,8 @@ namespace LastDays
         private float verticalVelocity;
         private readonly Collider[] nearbyInfected = new Collider[12];
         private readonly RaycastHit[] obstacleHits = new RaycastHit[8];
+        // Shared candidate angles avoid allocating an array for every infected.
+        private static readonly float[] SteeringAngles = { 0f, -30f, 30f, -60f, 60f, -90f, 90f, 145f, -145f };
         private Transform[] animatedArms;
         private Transform[] animatedLegs;
         private Transform infectedHead;
@@ -408,23 +410,35 @@ namespace LastDays
             Vector3 origin = transform.position + Vector3.up * 0.82f;
             const float probeDistance = 1.35f;
             const float probeRadius = 0.28f;
-            if (!TryGetObstacleHit(origin, desiredDirection, probeRadius, probeDistance, out _))
-                return desiredDirection;
 
-            Vector3 left = Quaternion.Euler(0f, -55f, 0f) * desiredDirection;
-            Vector3 right = Quaternion.Euler(0f, 55f, 0f) * desiredDirection;
-            bool leftBlocked = TryGetObstacleHit(origin, left, probeRadius, probeDistance, out RaycastHit leftHit);
-            bool rightBlocked = TryGetObstacleHit(origin, right, probeRadius, probeDistance, out RaycastHit rightHit);
+            // Evaluate a fan of directions rather than committing to only two
+            // shoulders. This gives infected a chance to find narrow doorways,
+            // pass around furniture and escape when both immediate sides are blocked.
+            float bestScore = float.NegativeInfinity;
+            Vector3 bestDirection = desiredDirection;
+            for (int i = 0; i < SteeringAngles.Length; i++)
+            {
+                Vector3 candidate = Quaternion.Euler(0f, SteeringAngles[i], 0f) * desiredDirection;
+                candidate.y = 0f;
+                if (candidate.sqrMagnitude < 0.0001f) continue;
+                candidate.Normalize();
 
-            if (!leftBlocked && rightBlocked) return left;
-            if (leftBlocked && !rightBlocked) return right;
-            if (!leftBlocked && !rightBlocked)
-                return (GetInstanceID() & 1) == 0 ? left : right;
+                bool blocked = TryGetObstacleHit(
+                    origin, candidate, probeRadius, probeDistance, out RaycastHit hit);
+                float clearance = blocked ? Mathf.Clamp(hit.distance, 0f, probeDistance) : probeDistance;
 
-            // Both shoulders are obstructed: favour the side with more clearance.
-            if (leftHit.distance > rightHit.distance + 0.05f) return left;
-            if (rightHit.distance > leftHit.distance + 0.05f) return right;
-            return desiredDirection;
+                // Clearance is the main priority; alignment breaks near-ties in
+                // favour of progress toward the target instead of circling walls.
+                float alignment = Vector3.Dot(candidate, desiredDirection);
+                float score = clearance + alignment * 0.35f;
+                if (score > bestScore)
+                {
+                    bestScore = score;
+                    bestDirection = candidate;
+                }
+            }
+
+            return bestDirection;
         }
 
         // Non-allocating sphere casts avoid per-zombie garbage. Ignore colliders
