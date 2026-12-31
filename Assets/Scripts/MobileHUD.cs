@@ -176,6 +176,15 @@ namespace LastDays
             BuildMainMenu();
         }
 
+        private void OnDestroy()
+        {
+            if (portraitMaskTexture != null)
+            {
+                Destroy(portraitMaskTexture);
+                portraitMaskTexture = null;
+            }
+        }
+
         private void Update()
         {
             if (GameBootstrap.Instance == null || GameBootstrap.Instance.PlayerStats == null || statusText == null) return;
@@ -976,7 +985,7 @@ namespace LastDays
             catch (System.Exception exception)
             {
                 startInProgress = false;
-                ShowStartFailure(exception);
+                ShowStartFailure(exception, "подготовка запуска");
             }
         }
 
@@ -998,7 +1007,7 @@ namespace LastDays
             if (failure != null)
             {
                 startInProgress = false;
-                ShowStartFailure(failure);
+                ShowStartFailure(failure, "применение внешности");
                 yield break;
             }
 
@@ -1013,6 +1022,10 @@ namespace LastDays
             {
                 if (bootstrap.AppearanceRebuildPending)
                     throw new System.TimeoutException("Не удалось подготовить модель персонажа за отведённое время.");
+
+                if (!string.IsNullOrEmpty(bootstrap.AppearanceRebuildFailure))
+                    throw new System.InvalidOperationException(
+                        "Не удалось применить внешность: " + bootstrap.AppearanceRebuildFailure);
 
                 if (GameBootstrap.Instance != bootstrap || !bootstrap.WorldReady)
                     throw new System.InvalidOperationException("Игровой мир перестал быть доступен во время запуска.");
@@ -1033,14 +1046,19 @@ namespace LastDays
             catch (System.Exception exception)
             {
                 startInProgress = false;
-                ShowStartFailure(exception);
+                ShowStartFailure(exception, "создание новой сессии");
             }
         }
 
-        private void ShowStartFailure(System.Exception exception)
+        private void ShowStartFailure(System.Exception exception, string stage)
         {
-            startFailureMessage = "ОШИБКА: " + exception.GetType().Name + " — " + exception.Message;
-            Debug.LogError("[LastDays] New game startup failed: " + exception);
+            if (exception == null)
+                exception = new System.InvalidOperationException("Неизвестная ошибка запуска.");
+
+            startFailureMessage = "ОШИБКА ЗАПУСКА • " + stage + ": " +
+                exception.GetType().Name + " — " + exception.Message;
+            Debug.LogError("[LastDays] New game startup failed during '" + stage + "': " + exception);
+            Debug.LogException(exception);
             characterEditorVisible = true;
             menuVisible = true;
             Time.timeScale = 0f;
