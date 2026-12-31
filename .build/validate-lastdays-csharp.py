@@ -1197,8 +1197,17 @@ zombie_resume_checks = {
     "infected skip movement while app is paused": "if (applicationPaused) return;" in zombie,
     "infected get two grace frames after resume": "if (hasFocus) resumeGraceFrames = 2;" in zombie
         and "if (!paused) resumeGraceFrames = 2;" in zombie,
-    "infected SimpleMove is neutral during resume grace": "controller.SimpleMove(Vector3.zero);" in zombie
-        and "resumeGraceFrames--;" in zombie,
+    "infected resume grace skips all CharacterController movement": (
+        "resumeGraceFrames--;" in zombie
+        and "return;" in zombie[
+            zombie.index("if (resumeGraceFrames > 0)"):
+            zombie.index("// Clamp visual and steering time", zombie.index("if (resumeGraceFrames > 0)"))
+        ]
+        and "SimpleMove(" not in zombie[
+            zombie.index("if (resumeGraceFrames > 0)"):
+            zombie.index("// Clamp visual and steering time", zombie.index("if (resumeGraceFrames > 0)"))
+        ]
+    ),
     "infected rotation and knockback use bounded frame delta":
         "float frameDelta = Mathf.Clamp(Time.deltaTime, 0f, 0.05f);" in zombie
         and "5f * frameDelta" in zombie
