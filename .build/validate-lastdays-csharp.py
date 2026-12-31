@@ -608,9 +608,20 @@ obstacle_steering_checks = {
         and "TryGetObstacleHit(origin, desiredDirection" in zombie
         and "QueryTriggerInteraction.Ignore" in zombie
         and "obstacleTransform.IsChildOf(transform)" in zombie,
-    "infected choose an alternate side when one side is blocked":
-        "if (!leftBlocked && rightBlocked) return left;" in zombie
-        and "if (leftBlocked && !rightBlocked) return right;" in zombie,
+    "infected evaluate a shared fan of forward and lateral steering angles":
+        "private static readonly float[] SteeringAngles = { 0f, -30f, 30f, -60f, 60f, -90f, 90f, 145f, -145f };" in zombie
+        and "for (int i = 0; i < SteeringAngles.Length; i++)" in zombie,
+    "infected score candidate directions by clearance and target alignment":
+        "float clearance = blocked ? Mathf.Clamp(hit.distance, 0f, probeDistance) : probeDistance;" in zombie
+        and "float alignment = Vector3.Dot(candidate, desiredDirection);" in zombie
+        and "float score = clearance + alignment * 0.35f;" in zombie,
+    "infected retain the best available direction even when every probe is blocked":
+        "float bestScore = float.NegativeInfinity;" in zombie
+        and "Vector3 bestDirection = desiredDirection;" in zombie
+        and "return bestDirection;" in zombie,
+    "infected steering candidates are normalized and ignore zero vectors":
+        "if (candidate.sqrMagnitude < 0.0001f) continue;" in zombie
+        and "candidate.Normalize();" in zombie,
     "infected detect stalled pursuit":
         "progress.sqrMagnitude < 0.025f && chasing && distance > 1.8f" in zombie,
     "infected vision checks are staggered after spawn":
