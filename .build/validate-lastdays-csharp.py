@@ -1927,6 +1927,40 @@ if failed_safe_area_checks:
     sys.exit(1)
 print(f"Android safe-area validation passed: {len(safe_area_checks)} checks.")
 
+# Gameplay controls must share a responsive safe-area container, not the full display.
+gameplay_safe_area_checks = {
+    "gameplay HUD creates a dedicated safe-area container before building controls":
+        "CreateGameplaySafeAreaRoot(canvas.transform);" in mobile_hud
+        and "private RectTransform gameplaySafeAreaRoot;" in mobile_hud,
+    "status objective subtitles joystick and action buttons are parented to safe area":
+        all(f"MakeText(gameplaySafeAreaRoot," in mobile_hud for _ in range(1))
+        and "MakePanel(gameplaySafeAreaRoot," in mobile_hud
+        and "MakeButton(gameplaySafeAreaRoot," in mobile_hud
+        and "MakeLookPad(gameplaySafeAreaRoot);" in mobile_hud,
+    "safe-area anchors are normalized against current screen dimensions":
+        "safeArea.xMin / screenWidth" in mobile_hud
+        and "safeArea.yMin / screenHeight" in mobile_hud
+        and "safeArea.xMax / screenWidth" in mobile_hud
+        and "safeArea.yMax / screenHeight" in mobile_hud,
+    "gameplay safe area refreshes after orientation or cutout changes":
+        "UpdateGameplaySafeArea();" in mobile_hud
+        and "appliedSafeAreaScreenWidth == Screen.width" in mobile_hud
+        and "appliedSafeAreaScreenHeight == Screen.height" in mobile_hud,
+    "invalid normalized anchors fall back to the full display":
+        "if (max.x <= min.x || max.y <= min.y)" in mobile_hud
+        and "min = Vector2.zero;" in mobile_hud
+        and "max = Vector2.one;" in mobile_hud,
+}
+failed_gameplay_safe_area_checks = [
+    name for name, passed in gameplay_safe_area_checks.items() if not passed
+]
+if failed_gameplay_safe_area_checks:
+    print("\\nGAMEPLAY SAFE-AREA VALIDATION FAILED:")
+    for name in failed_gameplay_safe_area_checks:
+        print(f"  - {name}")
+    sys.exit(1)
+print(f"Gameplay safe-area validation passed: {len(gameplay_safe_area_checks)} checks.")
+
 
 # The character editor preview is a real isolated 3D render, not a 2D portrait.
 preview3d_checks = {
