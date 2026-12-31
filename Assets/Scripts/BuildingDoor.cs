@@ -15,10 +15,12 @@ namespace LastDays
         private Quaternion closedRotation;
         private Quaternion openRotation;
         // One actor can contribute multiple colliders (body, limb or child
-        // hitboxes). Track each collider so one exit cannot close the door early.
+        // hitboxes). Keep collider references so destroyed actors can be pruned.
         private readonly System.Collections.Generic.Dictionary<int,
-            System.Collections.Generic.HashSet<int>> actorCollidersInside =
-                new System.Collections.Generic.Dictionary<int, System.Collections.Generic.HashSet<int>>();
+            System.Collections.Generic.HashSet<Collider>> actorCollidersInside =
+                new System.Collections.Generic.Dictionary<int, System.Collections.Generic.HashSet<Collider>>();
+        private readonly System.Collections.Generic.List<int> actorsToRemove =
+            new System.Collections.Generic.List<int>();
 
         private void Awake()
         {
@@ -35,9 +37,26 @@ namespace LastDays
 
         private void Update()
         {
+            RefreshOccupants();
+            float frameDelta = Mathf.Clamp(Time.deltaTime, 0f, 0.05f);
             Quaternion target = wantsOpen ? openRotation : closedRotation;
             transform.localRotation = Quaternion.Slerp(
-                transform.localRotation, target, 1f - Mathf.Exp(-turnSpeed * Time.deltaTime));
+                transform.localRotation, target, 1f - Mathf.Exp(-turnSpeed * frameDelta));
+        }
+
+        private void RefreshOccupants()
+        {
+            actorsToRemove.Clear();
+            foreach (var entry in actorCollidersInside)
+            {
+                entry.Value.RemoveWhere(collider =>
+                    collider == null || !collider.enabled || !collider.gameObject.activeInHierarchy);
+                if (entry.Value.Count == 0) actorsToRemove.Add(entry.Key);
+            }
+
+            for (int i = 0; i < actorsToRemove.Count; i++)
+                actorCollidersInside.Remove(actorsToRemove[i]);
+            wantsOpen = actorCollidersInside.Count > 0;
         }
 
         private static bool TryGetActorId(Collider other, out int actorId)
@@ -63,12 +82,12 @@ namespace LastDays
         private void TrackActor(Collider other)
         {
             if (!TryGetActorId(other, out int actorId)) return;
-            if (!actorCollidersInside.TryGetValue(actorId, out var colliderIds))
+            if (!actorCollidersInside.TryGetValue(actorId, out var colliders))
             {
-                colliderIds = new System.Collections.Generic.HashSet<int>();
-                actorCollidersInside.Add(actorId, colliderIds);
+                colliders = new System.Collections.Generic.HashSet<Collider>();
+                actorCollidersInside.Add(actorId, colliders);
             }
-            colliderIds.Add(other.GetInstanceID());
+            colliders.Add(other);
             wantsOpen = actorCollidersInside.Count > 0;
         }
 
@@ -86,10 +105,10 @@ namespace LastDays
         private void OnTriggerExit(Collider other)
         {
             if (TryGetActorId(other, out int actorId) &&
-                actorCollidersInside.TryGetValue(actorId, out var colliderIds))
+                actorCollidersInside.TryGetValue(actorId, out var colliders))
             {
-                colliderIds.Remove(other.GetInstanceID());
-                if (colliderIds.Count == 0)
+                colliders.Remove(other);
+                if (colliders.Count == 0)
                     actorCollidersInside.Remove(actorId);
             }
             wantsOpen = actorCollidersInside.Count > 0;
