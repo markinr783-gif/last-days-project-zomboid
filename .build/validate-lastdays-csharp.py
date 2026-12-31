@@ -1691,6 +1691,54 @@ if failed_infected_damage_checks:
     sys.exit(1)
 print(f"Infected damage validation passed: {len(infected_damage_checks)} checks.")
 
+# The new-game path must validate dependencies before destructive world rebuilds
+# and expose the exact subsystem/object that fails during session creation.
+session_start_at = bootstrap.index("public void StartNewGame(bool freeRoam)")
+session_end_at = bootstrap.index("private System.Collections.IEnumerator PlayOpeningPrologue()", session_start_at)
+session_start_method = bootstrap[session_start_at:session_end_at]
+runtime_rebuild_at = bootstrap.index("private void RebuildRuntimeEntities()")
+runtime_rebuild_end = bootstrap.index("\n        }", runtime_rebuild_at) + len("\n        }")
+runtime_rebuild_method = bootstrap[runtime_rebuild_at:runtime_rebuild_end]
+session_start_checks = {
+    "new game validates world, player and survival stats before resetting state":
+        'LastSessionStartStage = "проверка персонажа и игрового мира";' in session_start_method
+        and session_start_method.index('LastSessionStartStage = "проверка персонажа и игрового мира";')
+        < session_start_method.index("ClearPersistentWorldState();")
+        and "if (!WorldReady || Player == null || PlayerStats == null || worldRoot == null)" in session_start_method,
+    "new game reports separate runtime entity rebuild stages":
+        all(part in runtime_rebuild_method for part in (
+            'LastSessionStartStage = "создание корней объектов мира";',
+            'LastSessionStartStage = "создание заражённых";',
+            'LastSessionStartStage = "создание припасов";',
+            'LastSessionStartStage = "создание поисковых контейнеров";',
+        )),
+    "runtime rebuild reports the failing infected, pickup or container":
+        all(part in bootstrap for part in (
+            'LastSessionStartStage = "создание заражённого №" + (variant + 1);',
+            'LastSessionStartStage = "создание припаса «" + label + "»";',
+            'LastSessionStartStage = "создание контейнера «" + label + "»";',
+        )),
+    "mobile startup error displays the last known world-creation stage":
+        "bootstrap.LastSessionStartStage" in mobile_hud
+        and "ShowStartFailure(exception, failureStage);" in mobile_hud,
+    "character profile is saved once inside the guarded start flow":
+        "SaveCharacterProfile();" not in character_draw
+        and mobile_hud[mobile_hud.index("private void StartGame(bool freeRoam)"):
+                      mobile_hud.index("private System.Collections.IEnumerator CompleteStartGame")].count("SaveCharacterProfile();") == 1,
+    "new-game stage is cleared only after the save completes":
+        'LastSessionStartStage = "сохранение новой сессии";' in session_start_method
+        and 'SaveGame();\n            LastSessionStartStage = "";' in session_start_method,
+}
+failed_session_start_checks = [
+    name for name, passed in session_start_checks.items() if not passed
+]
+if failed_session_start_checks:
+    print("\\nSESSION START DIAGNOSTICS VALIDATION FAILED:")
+    for name in failed_session_start_checks:
+        print(f"  - {name}")
+    sys.exit(1)
+print(f"Session start diagnostics validation passed: {len(session_start_checks)} checks.")
+
 # A multi-collider infected rig must contribute only one crowd-separation neighbour.
 crowd_dedup_checks = {
     "crowd steering documents multi-collider deduplication":
