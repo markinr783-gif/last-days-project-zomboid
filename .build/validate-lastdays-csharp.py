@@ -2049,7 +2049,7 @@ infected_goal_steering_checks = {
         "bool cachedDirectionIsStale = cachedSteeringDirection.sqrMagnitude > 0.0001f" in zombie
         and "Vector3.Dot(cachedSteeringDirection.normalized, normalizedDesired) < -0.15f" in zombie,
     "stale steering forces a refresh before reusing the cached detour":
-        "cachedDirectionIsStale)" in zombie
+        "cachedDirectionIsStale || stuckStateChanged)" in zombie
         and "ApplyCrowdSeparation(normalizedDesired)" in zombie,
 }
 failed_infected_goal_steering_checks = [
