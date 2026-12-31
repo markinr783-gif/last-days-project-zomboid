@@ -1739,6 +1739,38 @@ if failed_session_start_checks:
     sys.exit(1)
 print(f"Session start diagnostics validation passed: {len(session_start_checks)} checks.")
 
+# HUD presentation must remain safe while the canvas is only partially available.
+hud_update_start = mobile_hud.index("private void Update()")
+hud_update_end = mobile_hud.index("public void SetSubtitle", hud_update_start)
+hud_update_method = mobile_hud[hud_update_start:hud_update_end]
+hud_partial_init_checks = {
+    "HUD caches the game bootstrap once instead of repeatedly dereferencing the singleton":
+        hud_update_method.count("GameBootstrap.Instance") == 1
+        and "GameBootstrap bootstrap = GameBootstrap.Instance;" in hud_update_method,
+    "HUD keeps surviving widgets working when the status widget is missing":
+        "if (statusText != null)" in hud_update_method
+        and hud_update_method.index("if (statusText != null)") < hud_update_method.index("statusText.text ="),
+    "HUD never writes the objective without checking its widget":
+        "if (objectiveText != null)" in hud_update_method
+        and hud_update_method.index("if (objectiveText != null)") < hud_update_method.index("objectiveText.text ="),
+    "HUD uses a cached player reference for navigation and camera labels":
+        "PlayerController player = bootstrap.Player;" in hud_update_method
+        and "if (cameraModeLabel != null && player != null)" in hud_update_method,
+    "HUD updates optional inventory and control labels independently":
+        all(f"if ({name} != null)" in hud_update_method for name in (
+            "sprintLabel", "stealthLabel", "foodLabel", "waterLabel", "medkitLabel", "cameraModeLabel"
+        )),
+}
+failed_hud_partial_init_checks = [
+    name for name, passed in hud_partial_init_checks.items() if not passed
+]
+if failed_hud_partial_init_checks:
+    print("\\nPARTIAL HUD INITIALIZATION VALIDATION FAILED:")
+    for name in failed_hud_partial_init_checks:
+        print(f"  - {name}")
+    sys.exit(1)
+print(f"Partial HUD initialization validation passed: {len(hud_partial_init_checks)} checks.")
+
 # A multi-collider infected rig must contribute only one crowd-separation neighbour.
 crowd_dedup_checks = {
     "crowd steering documents multi-collider deduplication":
