@@ -1196,7 +1196,7 @@ resume_movement_checks = {
     "player gravity integration uses the capped movement delta":
         "verticalVelocity += Physics.gravity.y * movementDelta;" in player,
     "character controller movement uses the capped movement delta":
-        "controller.Move(velocity * movementDelta);" in player,
+        "activeController.Move(velocity * movementDelta);" in player,
     "raw frame delta is not used for player translation":
         "controller.Move(velocity * Time.deltaTime)" not in player,
 }
