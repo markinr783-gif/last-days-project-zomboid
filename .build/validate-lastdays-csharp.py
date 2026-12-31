@@ -484,6 +484,12 @@ world_pickup = world_pickup_path.read_text(encoding="utf-8")
 searchable = searchable_path.read_text(encoding="utf-8")
 zombie = zombie_path.read_text(encoding="utf-8")
 world_persistence_checks = {
+    "mission-locked containers throttle availability checks":
+        "private float nextAvailabilityRefreshAt;" in searchable
+        and "Time.unscaledTime < nextAvailabilityRefreshAt" in searchable
+        and "Time.unscaledTime + 0.15f" in searchable
+        and "RefreshMissionAvailability();" in searchable
+        and "if (string.IsNullOrEmpty(missionKey) || Time.unscaledTime < nextAvailabilityRefreshAt)" in searchable,
     "pickup bob and rotation use a capped mobile frame delta":
         "float frameDelta = Mathf.Clamp(Time.deltaTime, 0f, 0.05f);" in world_pickup
         and "spin += frameDelta;" in world_pickup
