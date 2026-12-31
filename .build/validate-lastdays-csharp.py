@@ -1671,6 +1671,26 @@ if failed_obstacle_buffer_checks:
     sys.exit(1)
 print(f"Infected obstacle buffer validation passed: {len(obstacle_buffer_checks)} checks.")
 
+# Infected health and incoming damage must stay finite and bounded.
+infected_damage_checks = {
+    "infected health is sanitized before applying damage":
+        "health = SafeFiniteClamp(health, 0f, 500f, 70f);" in zombie,
+    "incoming damage rejects invalid values before subtraction":
+        zombie.index("if (health <= 0f || amount <= 0f || float.IsNaN(amount) || float.IsInfinity(amount)) return;")
+        < zombie.index("health = Mathf.Max(0f, health - Mathf.Clamp(amount, 0f, 500f));"),
+    "infected health cannot become negative or overflow from oversized damage":
+        "Mathf.Max(0f, health - Mathf.Clamp(amount, 0f, 500f))" in zombie,
+}
+failed_infected_damage_checks = [
+    name for name, passed in infected_damage_checks.items() if not passed
+]
+if failed_infected_damage_checks:
+    print("\\nINFECTED DAMAGE VALIDATION FAILED:")
+    for name in failed_infected_damage_checks:
+        print(f"  - {name}")
+    sys.exit(1)
+print(f"Infected damage validation passed: {len(infected_damage_checks)} checks.")
+
 # A multi-collider infected rig must contribute only one crowd-separation neighbour.
 crowd_dedup_checks = {
     "crowd steering documents multi-collider deduplication":
