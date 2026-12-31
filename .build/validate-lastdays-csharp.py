@@ -79,6 +79,59 @@ if failed_mobile_error_display:
     sys.exit(1)
 print(f"Mobile startup-error display validation passed: {len(mobile_error_display_checks)} checks.")
 
+character_draw_start = mobile_hud.index("private void DrawCharacterEditor()")
+character_draw_end = mobile_hud.index("private void RandomizeAppearance()", character_draw_start)
+character_draw = mobile_hud[character_draw_start:character_draw_end]
+choice_start = mobile_hud.index("private int DrawChoiceRow")
+choice_end = mobile_hud.index("private static Texture2D GetPortraitMaskTexture", choice_start)
+choice_draw = mobile_hud[choice_start:choice_end]
+preview_start = mobile_hud.index("private void DrawCharacterPreview")
+preview_end = mobile_hud.index("private void LoadCharacterProfile", preview_start)
+portrait_preview = mobile_hud[preview_start:preview_end]
+save_start = mobile_hud.index("private void SaveCharacterProfile()")
+save_end = mobile_hud.index("private void ResumeSavedGame()", save_start)
+profile_save = mobile_hud[save_start:save_end]
+portrait_texture_checks = {
+    "character preview uses a reusable antialiased portrait mask":
+        "if (portraitMaskTexture != null) return portraitMaskTexture;" in mobile_hud
+        and "Mathf.SmoothStep(0.91f, 1f, distance)" in mobile_hud,
+    "portrait preview uses shaped facial and clothing forms":
+        "DrawPortraitShape(" in portrait_preview
+        and "SkinPreviewColors[skinIndex]" in portrait_preview
+        and "HairPreviewColors[hairIndex]" in portrait_preview,
+    "portrait preview clamps appearance indices before selecting colours":
+        "Mathf.Clamp(skinToneIndex, 0, SkinPreviewColors.Length - 1)" in portrait_preview
+        and "Mathf.Clamp(hairColorIndex, 0, HairPreviewColors.Length - 1)" in portrait_preview,
+    "random appearance button is visible in the editor":
+        '"СЛУЧАЙНЫЙ ОБРАЗ"' in character_draw and "RandomizeAppearance();" in character_draw,
+    "random appearance updates all five appearance choices":
+        all(f"{field}Index = Random.Range(0, {field}Names.Length);" in mobile_hud
+            for field in ("skinTone", "hairStyle", "hairColor", "jacketColor", "pantsColor")),
+    "choice rows reject empty arrays and clamp stored indices":
+        "if (options == null || options.Length == 0) return 0;" in choice_draw
+        and "selected = Mathf.Clamp(selected, 0, options.Length - 1);" in choice_draw,
+    "survivor name is limited to 22 characters when saved":
+        "survivorName = GUI.TextField" in character_draw
+        and "survivorName, 22, field" in character_draw
+        and "safeName.Substring(0, 22)" in profile_save,
+    "saved appearance indices are bounded to their option lists":
+        all(f"{field}Index = Mathf.Clamp({field}Index, 0, {field}Names.Length - 1);" in profile_save
+            for field in ("skinTone", "hairStyle", "hairColor", "jacketColor", "pantsColor")),
+    "portrait texture is released when the HUD is destroyed":
+        "private void OnDestroy()" in mobile_hud
+        and "Destroy(portraitMaskTexture);" in mobile_hud,
+}
+failed_portrait_texture_checks = [
+    name for name, passed in portrait_texture_checks.items() if not passed
+]
+if failed_portrait_texture_checks:
+    print("\\nCHARACTER EDITOR VALIDATION FAILED:")
+    for name in failed_portrait_texture_checks:
+        print(f"  - {name}")
+    sys.exit(1)
+print(f"Character editor validation passed: {len(portrait_texture_checks)} checks.")
+
+
 
 # Startup errors must identify the world subsystem that failed. The Unity
 # source parser cannot run the scene, so this guards the diagnostic path itself.
@@ -115,6 +168,44 @@ if failed_startup_diagnostics:
         print(f"  - {name}")
     sys.exit(1)
 print(f"Startup diagnostic validation passed: {len(startup_diagnostic_checks)} checks.")
+
+appearance_start = bootstrap.index("private System.Collections.IEnumerator RebuildPlayerAppearance()")
+appearance_end = bootstrap.index("public void StartNewGame(bool freeRoam)", appearance_start)
+appearance_rebuild = bootstrap[appearance_start:appearance_end]
+startup_hand_off_start = mobile_hud.index("private System.Collections.IEnumerator CompleteStartGame")
+startup_hand_off_end = mobile_hud.index("private void ShowStartFailure", startup_hand_off_start)
+startup_hand_off = mobile_hud[startup_hand_off_start:startup_hand_off_end]
+startup_error_method_start = mobile_hud.index("private void ShowStartFailure")
+startup_error_method_end = mobile_hud.index("private void Eat()", startup_error_method_start)
+startup_error_method = mobile_hud[startup_error_method_start:startup_error_method_end]
+appearance_recovery_checks = {
+    "appearance rebuild validates the player root before replacing visuals":
+        "Transform root = Player != null ? Player.transform : null;" in appearance_rebuild
+        and "if (root == null)" in appearance_rebuild,
+    "appearance rebuild records its original exception":
+        "exception.GetType().Name" in appearance_rebuild and "exception.Message" in appearance_rebuild
+        and "appearanceRebuildFailure =" in appearance_rebuild,
+    "appearance rebuild always clears its pending state":
+        "finally" in appearance_rebuild and "appearanceRebuildPending = false;" in appearance_rebuild,
+    "new-game startup checks for an appearance rebuild failure":
+        "bootstrap.AppearanceRebuildFailure" in startup_hand_off
+        and "Не удалось применить внешность:" in startup_hand_off,
+    "startup errors identify which startup stage failed":
+        "ShowStartFailure(System.Exception exception, string stage)" in startup_error_method
+        and '"ОШИБКА ЗАПУСКА • " + stage' in startup_error_method,
+    "startup failure logs its full exception stack":
+        "Debug.LogException(exception);" in startup_error_method,
+}
+failed_appearance_recovery_checks = [
+    name for name, passed in appearance_recovery_checks.items() if not passed
+]
+if failed_appearance_recovery_checks:
+    print("\\nAPPEARANCE / STARTUP RECOVERY VALIDATION FAILED:")
+    for name in failed_appearance_recovery_checks:
+        print(f"  - {name}")
+    sys.exit(1)
+print(f"Appearance and startup recovery validation passed: {len(appearance_recovery_checks)} checks.")
+
 
 
 # A mobile app can lose focus before Unity reports that it is paused. The game
@@ -339,10 +430,10 @@ hud = hud_path.read_text(encoding="utf-8")
 player = player_path.read_text(encoding="utf-8")
 startup_checks = {
     "new-game start is protected against repeated taps": "if (startInProgress) return;" in hud,
-    "character appearance rebuild is awaited before starting gameplay":
+    "character appearance rebuild is awaited and its failure is checked before starting gameplay":
         "while (bootstrap.AppearanceRebuildPending && waitFrames < 120)" in hud
-        and hud.index("while (bootstrap.AppearanceRebuildPending && waitFrames < 120)")
-        < hud.index("bootstrap.StartNewGame(freeRoam);"),
+        and "bootstrap.AppearanceRebuildFailure" in hud
+        and hud.index("bootstrap.AppearanceRebuildFailure") < hud.index("bootstrap.StartNewGame(freeRoam);"),
     "startup validates the world before entering gameplay":
         "if (GameBootstrap.Instance != bootstrap || !bootstrap.WorldReady)" in hud,
     "failed startup keeps the menu available":
