@@ -32,9 +32,12 @@ namespace LastDays
 
         private void Update()
         {
-            spin += Time.deltaTime;
+            // A long frame after Android resumes must not snap floating supplies
+            // or rotate them through a large angle in a single update.
+            float frameDelta = Mathf.Clamp(Time.deltaTime, 0f, 0.05f);
+            spin += frameDelta;
             transform.position = startPosition + Vector3.up * (Mathf.Sin(spin * 2f) * 0.12f);
-            transform.Rotate(0f, 55f * Time.deltaTime, 0f, Space.World);
+            transform.Rotate(0f, 55f * frameDelta, 0f, Space.World);
             if (Nearby == this && GameBootstrap.Instance != null &&
                 GameBootstrap.Instance.Player != null &&
                 Vector3.Distance(GameBootstrap.Instance.Player.transform.position, transform.position) > 3.2f)
