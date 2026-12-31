@@ -1883,3 +1883,49 @@ if failed_safe_area_checks:
         print(f"  - {name}")
     sys.exit(1)
 print(f"Android safe-area validation passed: {len(safe_area_checks)} checks.")
+
+
+# The character editor preview is a real isolated 3D render, not a 2D portrait.
+preview3d_checks = {
+    "editor owns a dedicated preview camera and render texture":
+        "private Camera characterPreviewCamera;" in mobile_hud
+        and "private RenderTexture characterPreviewTexture;" in mobile_hud
+        and "new RenderTexture(256, 384, 16, RenderTextureFormat.ARGB32)" in mobile_hud,
+    "preview camera renders only the isolated preview layer":
+        "private const int CharacterPreviewLayer = 31;" in mobile_hud
+        and "characterPreviewCamera.cullingMask = 1 << CharacterPreviewLayer;" in mobile_hud,
+    "preview model rebuilds when any appearance selection changes":
+        "private void EnsureCharacterPreview()" in mobile_hud
+        and all(f"signature = signature * 31 + {name}Index;" in mobile_hud for name in (
+            "hairStyle", "hairColor", "jacketColor", "pantsColor"
+        )),
+    "preview includes selected skin hair jacket and pants colours":
+        all(f"CreatePreviewMaterial({name}[" in mobile_hud for name in (
+            "skin", "hair", "jacket", "pants"
+        )),
+    "preview model rotates while the editor is open":
+        "characterPreviewRoot.transform.Rotate(0f, 22f * Mathf.Clamp(Time.unscaledDeltaTime, 0f, 0.1f)" in mobile_hud,
+    "preview geometry has no active colliders":
+        "Collider collider = part.GetComponent<Collider>();" in mobile_hud
+        and "if (collider != null) Destroy(collider);" in mobile_hud,
+    "preview camera render texture and materials are released with the HUD":
+        "characterPreviewTexture.Release();" in mobile_hud
+        and "Destroy(characterPreviewCamera.gameObject);" in mobile_hud
+        and "Destroy(characterPreviewMaterials[i]);" in mobile_hud,
+    "editor no longer draws the flat portrait as its primary preview":
+        "DrawPortraitShape(" not in mobile_hud[
+            mobile_hud.index("private void DrawCharacterPreview"):
+            mobile_hud.index("private void EnsureCharacterPreview")
+        ]
+        and "GUI.DrawTexture(" in mobile_hud[
+            mobile_hud.index("private void DrawCharacterPreview"):
+            mobile_hud.index("private void EnsureCharacterPreview")
+        ],
+}
+failed_preview3d_checks = [name for name, passed in preview3d_checks.items() if not passed]
+if failed_preview3d_checks:
+    print("\\n3D CHARACTER PREVIEW VALIDATION FAILED:")
+    for name in failed_preview3d_checks:
+        print(f"  - {name}")
+    sys.exit(1)
+print(f"3D character preview validation passed: {len(preview3d_checks)} checks.")
