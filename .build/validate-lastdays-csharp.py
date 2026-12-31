@@ -221,6 +221,39 @@ print(f"Appearance and startup recovery validation passed: {len(appearance_recov
 
 
 
+# Vision rays must ignore the querying infected's own body colliders while
+# continuing to respect the nearest world blocker.
+zombie_path = SOURCE_ROOT / "ZombieAI.cs"
+zombie = zombie_path.read_text(encoding="utf-8")
+vision_start = zombie.index("private bool HasLineOfSight(Transform candidate)")
+vision_end = zombie.index("private void CacheInfectedRig()", vision_start)
+vision_method = zombie[vision_start:vision_end]
+zombie_vision_checks = {
+    "infected vision uses a reusable non-allocating ray buffer":
+        "private RaycastHit[] visionHits = new RaycastHit[8];" in zombie
+        and "Physics.RaycastNonAlloc(origin, ray / distance, visionHits" in vision_method,
+    "infected vision ignores its own root and child colliders":
+        "hitTransform == transform || hitTransform.IsChildOf(transform)" in vision_method,
+    "infected vision selects the nearest non-self hit":
+        "float nearestDistance = float.PositiveInfinity;" in vision_method
+        and "if (hit.distance < nearestDistance)" in vision_method,
+    "infected vision expands a saturated hit buffer without allocating every frame":
+        "while (hitCount == visionHits.Length && visionHits.Length < 64)" in vision_method
+        and "System.Array.Resize(ref visionHits" in vision_method,
+    "infected vision still respects walls and closed doors":
+        "nearestTransform == null || nearestTransform == candidate" in vision_method
+        and "nearestTransform.IsChildOf(candidate)" in vision_method,
+}
+failed_zombie_vision_checks = [
+    name for name, passed in zombie_vision_checks.items() if not passed
+]
+if failed_zombie_vision_checks:
+    print("\\nINFECTED VISION VALIDATION FAILED:")
+    for name in failed_zombie_vision_checks:
+        print(f"  - {name}")
+    sys.exit(1)
+print(f"Infected vision validation passed: {len(zombie_vision_checks)} checks.")
+
 # A mobile app can lose focus before Unity reports that it is paused. The game
 # must checkpoint on either lifecycle callback to protect recent progress.
 mobile_save_checks = {
