@@ -207,43 +207,60 @@ namespace LastDays
 
         private void Update()
         {
-            if (GameBootstrap.Instance == null || GameBootstrap.Instance.PlayerStats == null || statusText == null) return;
-            SurvivalStats s = GameBootstrap.Instance.PlayerStats;
-            statusText.text = $"ЗДОРОВЬЕ  {s.Health:0}\nГОЛОД       {s.Hunger:0}\nЖАЖДА      {s.Thirst:0}\nВЫНОСЛ.    {s.Stamina:0}\nУБИЙСТВА   {GameBootstrap.Instance.Kills}\nПАТРОНЫ    {s.AmmoBoxes}";
-            string objective = GameBootstrap.Instance.CurrentObjective;
-            if (GameBootstrap.Instance.RadioUnlocked && GameBootstrap.Instance.Player != null)
+            // Cache Unity-owned scene references once per frame. A partially built
+            // HUD must not throw while the fallback IMGUI menu is still usable.
+            GameBootstrap bootstrap = GameBootstrap.Instance;
+            if (bootstrap == null) return;
+
+            SurvivalStats stats = bootstrap.PlayerStats;
+            if (stats == null) return;
+
+            PlayerController player = bootstrap.Player;
+            if (statusText != null)
             {
-                Vector3 toRadio = GameBootstrap.Instance.RadioStationPosition - GameBootstrap.Instance.Player.transform.position;
-                toRadio.y = 0f;
-                float angle = (Vector3.SignedAngle(GameBootstrap.Instance.Player.transform.forward, toRadio, Vector3.up) + 360f) % 360f;
-                int sector = Mathf.RoundToInt(angle / 45f) % 8;
-                objective += $"\nРАДИОСТАНЦИЯ  {toRadio.magnitude:0} м  {DirectionArrows[sector]}";
+                statusText.text = $"ЗДОРОВЬЕ  {stats.Health:0}\nГОЛОД       {stats.Hunger:0}\nЖАЖДА      {stats.Thirst:0}\nВЫНОСЛ.    {stats.Stamina:0}\nУБИЙСТВА   {bootstrap.Kills}\nПАТРОНЫ    {stats.AmmoBoxes}";
             }
-            else if (GameBootstrap.Instance.SchoolCampUnlocked && GameBootstrap.Instance.Player != null)
+
+            // Text widgets are optional during recovery from a partial Canvas
+            // construction failure; update every surviving widget independently.
+            if (objectiveText != null)
             {
-                Vector3 toCamp = GameBootstrap.Instance.SchoolCampPosition - GameBootstrap.Instance.Player.transform.position;
-                toCamp.y = 0f;
-                float angle = (Vector3.SignedAngle(GameBootstrap.Instance.Player.transform.forward, toCamp, Vector3.up) + 360f) % 360f;
-                int sector = Mathf.RoundToInt(angle / 45f) % 8;
-                objective += $"\nЛАГЕРЬ  {toCamp.magnitude:0} м  {DirectionArrows[sector]}";
+                string objective = bootstrap.CurrentObjective ?? "";
+                if (bootstrap.RadioUnlocked && player != null)
+                {
+                    Vector3 toRadio = bootstrap.RadioStationPosition - player.transform.position;
+                    toRadio.y = 0f;
+                    float angle = (Vector3.SignedAngle(player.transform.forward, toRadio, Vector3.up) + 360f) % 360f;
+                    int sector = Mathf.RoundToInt(angle / 45f) % 8;
+                    objective += $"\nРАДИОСТАНЦИЯ  {toRadio.magnitude:0} м  {DirectionArrows[sector]}";
+                }
+                else if (bootstrap.SchoolCampUnlocked && player != null)
+                {
+                    Vector3 toCamp = bootstrap.SchoolCampPosition - player.transform.position;
+                    toCamp.y = 0f;
+                    float angle = (Vector3.SignedAngle(player.transform.forward, toCamp, Vector3.up) + 360f) % 360f;
+                    int sector = Mathf.RoundToInt(angle / 45f) % 8;
+                    objective += $"\nЛАГЕРЬ  {toCamp.magnitude:0} м  {DirectionArrows[sector]}";
+                }
+                else if (player != null &&
+                    bootstrap.TryGetCampObjectiveTarget(out Vector3 missionTarget, out string missionLabel))
+                {
+                    Vector3 toTarget = missionTarget - player.transform.position;
+                    toTarget.y = 0f;
+                    float angle = (Vector3.SignedAngle(player.transform.forward, toTarget, Vector3.up) + 360f) % 360f;
+                    int sector = Mathf.RoundToInt(angle / 45f) % 8;
+                    objective += $"\n{missionLabel}  {toTarget.magnitude:0} м  {DirectionArrows[sector]}";
+                }
+                objectiveText.text = objective;
             }
-            else if (GameBootstrap.Instance.Player != null &&
-                GameBootstrap.Instance.TryGetCampObjectiveTarget(out Vector3 missionTarget, out string missionLabel))
-            {
-                Vector3 toTarget = missionTarget - GameBootstrap.Instance.Player.transform.position;
-                toTarget.y = 0f;
-                float angle = (Vector3.SignedAngle(GameBootstrap.Instance.Player.transform.forward, toTarget, Vector3.up) + 360f) % 360f;
-                int sector = Mathf.RoundToInt(angle / 45f) % 8;
-                objective += $"\n{missionLabel}  {toTarget.magnitude:0} м  {DirectionArrows[sector]}";
-            }
-            objectiveText.text = objective;
+
             if (sprintLabel != null) sprintLabel.text = SprintHeld ? "WALK" : "RUN";
             if (stealthLabel != null) stealthLabel.text = SneakHeld ? "СКРЫТНО" : "ТИХО";
-            if (foodLabel != null) foodLabel.text = $"ЕДА {s.FoodItems}";
-            if (waterLabel != null) waterLabel.text = $"ВОДА {s.WaterBottles}";
-            if (medkitLabel != null) medkitLabel.text = $"АПТЕЧКА {s.Medkits}";
-            if (cameraModeLabel != null && GameBootstrap.Instance.Player != null)
-                cameraModeLabel.text = GameBootstrap.Instance.Player.IsIsometric ? "КАМЕРА: ИЗОМЕТРИЯ" : "КАМЕРА: 3D";
+            if (foodLabel != null) foodLabel.text = $"ЕДА {stats.FoodItems}";
+            if (waterLabel != null) waterLabel.text = $"ВОДА {stats.WaterBottles}";
+            if (medkitLabel != null) medkitLabel.text = $"АПТЕЧКА {stats.Medkits}";
+            if (cameraModeLabel != null && player != null)
+                cameraModeLabel.text = player.IsIsometric ? "КАМЕРА: ИЗОМЕТРИЯ" : "КАМЕРА: 3D";
         }
 
         public void SetSubtitle(string value, float duration = 4f)
