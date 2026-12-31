@@ -71,7 +71,18 @@ namespace LastDays
             return value;
         }
 
-        public static void SetMove(Vector2 value) { MoveInput = Vector2.ClampMagnitude(value, 1f); }
+        public static void SetMove(Vector2 value)
+        {
+            // The joystick is a public input boundary. Never allow malformed
+            // pointer coordinates to propagate NaN into CharacterController.Move.
+            if (float.IsNaN(value.x) || float.IsInfinity(value.x) ||
+                float.IsNaN(value.y) || float.IsInfinity(value.y))
+            {
+                MoveInput = Vector2.zero;
+                return;
+            }
+            MoveInput = Vector2.ClampMagnitude(value, 1f);
+        }
         public static void SetSprint(bool value) { SprintHeld = value; }
         public static void SetSneak(bool value) { SneakHeld = value; if (value) SprintHeld = false; }
         public static void AddLook(Vector2 value)
