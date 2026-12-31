@@ -1703,6 +1703,12 @@ obstacle_buffer_checks = {
         and zombie.count("Physics.SphereCastNonAlloc(origin, radius, direction, obstacleHits,") >= 2,
     "obstacle retry preserves trigger filtering":
         zombie.count("QueryTriggerInteraction.Ignore") >= 4,
+    "obstacle steering treats a still-saturated maximum buffer as blocked":
+        "if (count == obstacleHits.Length && obstacleHits.Length >= 64)" in zombie
+        and "nearestHit.distance = 0f;" in zombie
+        and "return true;" in zombie[
+            zombie.index("if (count == obstacleHits.Length && obstacleHits.Length >= 64)"):
+            zombie.index("float nearestDistance = float.PositiveInfinity;", zombie.index("private bool TryGetObstacleHit"))],
 }
 failed_obstacle_buffer_checks = [
     name for name, passed in obstacle_buffer_checks.items() if not passed
