@@ -106,8 +106,14 @@ namespace LastDays
 
         private void Update()
         {
-            if (GameBootstrap.Instance == null || GameBootstrap.Instance.IsGameOver) return;
-            if (controller == null || !controller.enabled) return;
+            // Cache scene-owned references once. The bootstrap can be destroyed
+            // during scene transitions, so never dereference the singleton again
+            // after the initial validity check.
+            GameBootstrap bootstrap = GameBootstrap.Instance;
+            if (bootstrap == null || bootstrap.IsGameOver) return;
+            CharacterController activeController = controller;
+            if (activeController == null || !activeController.enabled || !activeController.gameObject.activeInHierarchy)
+                return;
 
             // Android may deliver one unusually large deltaTime after the app
             // resumes from the background. Cap physics movement so the survivor
@@ -152,7 +158,7 @@ namespace LastDays
                 direction = cameraYaw * new Vector3(input.x, 0f, input.y);
             }
             direction = Vector3.ClampMagnitude(direction, 1f);
-            SurvivalStats stats = GameBootstrap.Instance.PlayerStats;
+            SurvivalStats stats = bootstrap.PlayerStats;
             bool canSprint = stats != null && stats.CanSprint;
             bool wantsSprint = MobileHUD.SprintHeld && !MobileHUD.SneakHeld && canSprint && input.sqrMagnitude > 0.05f;
             IsSprinting = wantsSprint;
@@ -160,14 +166,14 @@ namespace LastDays
             if (wantsSprint && Time.time >= nextSprintNoiseAt)
             {
                 nextSprintNoiseAt = Time.time + 0.9f;
-                GameBootstrap.Instance.EmitNoise(transform.position, 15f, 2.8f);
+                bootstrap.EmitNoise(transform.position, 15f, 2.8f);
             }
             else if (!IsSneaking && !wantsSprint && input.sqrMagnitude > 0.05f &&
                 Time.time >= nextWalkNoiseAt)
             {
                 // Ordinary footsteps are faint and local; sneaking suppresses them.
                 nextWalkNoiseAt = Time.time + 1.15f;
-                GameBootstrap.Instance.EmitNoise(transform.position, 5.5f, 0.45f);
+                bootstrap.EmitNoise(transform.position, 5.5f, 0.45f);
             }
             float speed = wantsSprint ? runSpeed : (IsSneaking ? sneakSpeed : walkSpeed);
 
@@ -176,11 +182,11 @@ namespace LastDays
                 transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(direction), turnSpeed * movementDelta);
             }
 
-            if (controller.isGrounded && verticalVelocity < 0f) verticalVelocity = -2f;
+            if (activeController.isGrounded && verticalVelocity < 0f) verticalVelocity = -2f;
             verticalVelocity += Physics.gravity.y * movementDelta;
             Vector3 velocity = direction * speed;
             velocity.y = verticalVelocity;
-            CollisionFlags flags = controller.Move(velocity * movementDelta);
+            CollisionFlags flags = activeController.Move(velocity * movementDelta);
             if ((flags & CollisionFlags.Above) != 0 && verticalVelocity > 0f)
                 verticalVelocity = 0f;
 
