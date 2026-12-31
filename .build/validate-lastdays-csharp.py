@@ -267,6 +267,12 @@ world_pickup = world_pickup_path.read_text(encoding="utf-8")
 searchable = searchable_path.read_text(encoding="utf-8")
 zombie = zombie_path.read_text(encoding="utf-8")
 world_persistence_checks = {
+    "pickup bob and rotation use a capped mobile frame delta":
+        "float frameDelta = Mathf.Clamp(Time.deltaTime, 0f, 0.05f);" in world_pickup
+        and "spin += frameDelta;" in world_pickup
+        and "55f * frameDelta" in world_pickup
+        and "spin += Time.deltaTime;" not in world_pickup
+        and "55f * Time.deltaTime" not in world_pickup,
     "collected supplies are persisted before they are destroyed":
         'PlayerPrefs.SetInt(pickup.persistenceKey, 1);' in world_pickup
         and world_pickup.index('PlayerPrefs.SetInt(pickup.persistenceKey, 1);')
