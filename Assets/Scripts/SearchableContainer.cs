@@ -91,6 +91,18 @@ namespace LastDays
                 return false;
             }
 
+            // Ordinary supply containers must remain searchable when the
+            // corresponding inventory stack is full. Mission objectives have
+            // their own progression path and do not consume inventory space.
+            if (string.IsNullOrEmpty(container.missionKey))
+            {
+                if (!game.Collect(container.loot)) return false;
+            }
+            else
+            {
+                game.CompleteCampObjective(container.missionKey);
+            }
+
             container.searched = true;
             if (!string.IsNullOrEmpty(container.persistenceKey))
             {
@@ -98,8 +110,6 @@ namespace LastDays
                 PlayerPrefs.Save();
             }
             Nearby = null;
-            if (string.IsNullOrEmpty(container.missionKey)) game.Collect(container.loot);
-            else game.CompleteCampObjective(container.missionKey);
             Destroy(container.gameObject);
             return true;
         }
