@@ -273,6 +273,11 @@ namespace LastDays
                 hitCount = Physics.RaycastNonAlloc(origin, ray / distance, visionHits,
                     distance, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
             }
+            // If even the maximum buffer is saturated, the hit list may have
+            // omitted a wall or closed door. Fail closed rather than granting
+            // vision (and potentially melee damage) through an unknown blocker.
+            if (hitCount == visionHits.Length && visionHits.Length >= 64)
+                return false;
 
             float nearestDistance = float.PositiveInfinity;
             Transform nearestTransform = null;
