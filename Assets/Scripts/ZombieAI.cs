@@ -25,6 +25,7 @@ namespace LastDays
         private Vector3 knockbackVelocity;
         private float verticalVelocity;
         private Collider[] nearbyInfected = new Collider[12];
+        private ZombieAI[] nearbyInfectedActors = new ZombieAI[12];
         private RaycastHit[] obstacleHits = new RaycastHit[8];
         private RaycastHit[] visionHits = new RaycastHit[8];
         // Shared candidate angles avoid allocating an array for every infected.
@@ -415,29 +416,34 @@ namespace LastDays
         {
             int count = CollectNearbyInfected(
                 transform.position + Vector3.up * 0.8f, 1.35f);
+            if (nearbyInfectedActors.Length < count)
+                System.Array.Resize(ref nearbyInfectedActors, count);
+
             Vector3 separation = Vector3.zero;
             int neighbours = 0;
+            int uniqueActors = 0;
             for (int i = 0; i < count; i++)
             {
                 Collider nearby = nearbyInfected[i];
                 if (nearby == null) continue;
                 ZombieAI other = nearby.GetComponentInParent<ZombieAI>();
-                if (other == null || other == this) continue;
+                if (other == null || other == this || !other.isActiveAndEnabled ||
+                    !other.gameObject.activeInHierarchy) continue;
 
-                // An infected can have a root capsule plus several child hitboxes.
-                // Count that neighbour once so multi-collider rigs do not exert
-                // extra separation force or bias the horde away from one actor.
+                // Resolve each collider to its actor once, then compare against
+                // the compact unique-actor list. Multi-part rigs no longer trigger
+                // repeated GetComponentInParent calls for every earlier collider.
                 bool alreadyCounted = false;
-                for (int previousIndex = 0; previousIndex < i; previousIndex++)
+                for (int previousIndex = 0; previousIndex < uniqueActors; previousIndex++)
                 {
-                    Collider previous = nearbyInfected[previousIndex];
-                    if (previous != null && previous.GetComponentInParent<ZombieAI>() == other)
+                    if (nearbyInfectedActors[previousIndex] == other)
                     {
                         alreadyCounted = true;
                         break;
                     }
                 }
                 if (alreadyCounted) continue;
+                nearbyInfectedActors[uniqueActors++] = other;
 
                 Vector3 away = transform.position - other.transform.position;
                 away.y = 0f;
