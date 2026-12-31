@@ -87,16 +87,23 @@ namespace LastDays
                 return false;
             }
 
-            // Collect first. A full inventory or an invalid serialized pickup
-            // must leave the world object and its persistence flag untouched.
-            if (!game.Collect(pickup.Type)) return false;
+            // Check capacity first, then stage the world-removal flag before
+            // Collect calls SaveGame. Both inventory and pickup state are thus
+            // flushed together, preventing duplicate supplies after a crash.
+            if (!game.CanCollect(pickup.Type)) return false;
 
             pickup.collected = true;
-            if (!string.IsNullOrEmpty(pickup.persistenceKey))
+            bool hasPersistenceKey = !string.IsNullOrEmpty(pickup.persistenceKey);
+            if (hasPersistenceKey) PlayerPrefs.SetInt(pickup.persistenceKey, 1);
+
+            if (!game.Collect(pickup.Type))
             {
-                PlayerPrefs.SetInt(pickup.persistenceKey, 1);
-                PlayerPrefs.Save();
+                pickup.collected = false;
+                if (hasPersistenceKey) PlayerPrefs.DeleteKey(pickup.persistenceKey);
+                Nearby = pickup;
+                return false;
             }
+
             Nearby = null;
             Destroy(pickup.gameObject);
             return true;
