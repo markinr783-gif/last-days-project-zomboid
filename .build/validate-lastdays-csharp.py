@@ -1628,3 +1628,25 @@ if failed_crowd_buffer_checks:
         print(f"  - {name}")
     sys.exit(1)
 print(f"Infected crowd buffer validation passed: {len(crowd_buffer_checks)} checks.")
+
+# Obstacle sphere casts must retry when dense interiors saturate the hit buffer.
+obstacle_buffer_checks = {
+    "infected obstacle hit buffer is reusable and expandable":
+        "private RaycastHit[] obstacleHits = new RaycastHit[8];" in zombie
+        and "while (count == obstacleHits.Length && obstacleHits.Length < 64)" in zombie,
+    "obstacle probes retry after growing the hit buffer":
+        "System.Array.Resize(ref obstacleHits, obstacleHits.Length * 2);" in zombie
+        and zombie.count("Physics.SphereCastNonAlloc(origin, radius, direction, obstacleHits,") >= 2,
+    "obstacle retry preserves trigger filtering":
+        zombie.count("QueryTriggerInteraction.Ignore") >= 4,
+}
+failed_obstacle_buffer_checks = [
+    name for name, passed in obstacle_buffer_checks.items() if not passed
+]
+if failed_obstacle_buffer_checks:
+    print("\\nINFECTED OBSTACLE BUFFER VALIDATION FAILED:")
+    for name in failed_obstacle_buffer_checks:
+        print(f"  - {name}")
+    sys.exit(1)
+print(f"Infected obstacle buffer validation passed: {len(obstacle_buffer_checks)} checks.")
+
