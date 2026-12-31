@@ -187,6 +187,40 @@ if failed_requirements:
 
 print(f"Mission progression validation passed: {len(mission_requirements)} checks.")
 
+# Residential doors must respond to both player and infected without closing
+# while another tracked actor is still inside the trigger volume.
+building_door_path = SOURCE_ROOT / "BuildingDoor.cs"
+building_door = building_door_path.read_text(encoding="utf-8")
+building_door_checks = {
+    "door detects the survivor through parent colliders":
+        "other.GetComponentInParent<PlayerController>()" in building_door,
+    "door detects infected through parent colliders":
+        "other.GetComponentInParent<ZombieAI>()" in building_door,
+    "door tracks distinct occupants without duplicate enter/stay counts":
+        "HashSet<int> actorsInside" in building_door
+        and "actorsInside.Add(actorId);" in building_door
+        and "private void OnTriggerStay(Collider other)" in building_door,
+    "door stays open until the last survivor or infected exits":
+        "actorsInside.Remove(actorId);" in building_door
+        and "wantsOpen = actorsInside.Count > 0;" in building_door,
+    "door resets occupant tracking when disabled":
+        "actorsInside.Clear();" in building_door and "wantsOpen = false;" in building_door,
+    "door animation settings reject non-finite serialized values":
+        "float.IsNaN(openAngle)" in building_door
+        and "float.IsInfinity(openAngle)" in building_door
+        and "float.IsNaN(turnSpeed)" in building_door
+        and "float.IsInfinity(turnSpeed)" in building_door,
+}
+failed_building_door_checks = [
+    name for name, passed in building_door_checks.items() if not passed
+]
+if failed_building_door_checks:
+    print("\\nBUILDING DOOR AI VALIDATION FAILED:")
+    for name in failed_building_door_checks:
+        print(f"  - {name}")
+    sys.exit(1)
+print(f"Building door AI validation passed: {len(building_door_checks)} checks.")
+
 # A transient invalid transform or stat value must not destroy the last valid save.
 save_write_checks = {
     "save writes reject non-finite player coordinates": all(
