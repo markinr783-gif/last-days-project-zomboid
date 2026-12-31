@@ -1925,6 +1925,13 @@ preview3d_checks = {
     "preview renders only during GUI repaint and owns its preview light":
         "if (Event.current.type == EventType.Repaint)" in mobile_hud
         and "lightObject.transform.SetParent(cameraObject.transform, false);" in mobile_hud,
+    "preview checks render-texture support and allocation before drawing":
+        "SystemInfo.supportsRenderTextures" in mobile_hud
+        and "previewTexture.Create() && previewTexture.IsCreated()" in mobile_hud
+        and "characterPreviewTexture != null && characterPreviewTexture.IsCreated()" in mobile_hud,
+    "preview materials support both URP and built-in colour properties":
+        'material.HasProperty("_BaseColor")' in mobile_hud
+        and 'material.HasProperty("_Color")' in mobile_hud,
 }
 failed_preview3d_checks = [name for name, passed in preview3d_checks.items() if not passed]
 if failed_preview3d_checks:
