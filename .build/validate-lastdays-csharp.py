@@ -2039,3 +2039,25 @@ if failed_infected_lifecycle_checks:
         print(f"  - {name}")
     sys.exit(1)
 print(f"Infected Android lifecycle validation passed: {len(infected_lifecycle_checks)} checks.")
+
+
+# Cached obstacle detours must be refreshed if they point away from a changed goal.
+infected_goal_steering_checks = {
+    "steering normalizes the current goal direction once":
+        "Vector3 normalizedDesired = desiredDirection.normalized;" in zombie,
+    "steering detects cached directions that oppose the current goal":
+        "bool cachedDirectionIsStale = cachedSteeringDirection.sqrMagnitude > 0.0001f" in zombie
+        and "Vector3.Dot(cachedSteeringDirection.normalized, normalizedDesired) < -0.15f" in zombie,
+    "stale steering forces a refresh before reusing the cached detour":
+        "cachedDirectionIsStale)" in zombie
+        and "ApplyCrowdSeparation(normalizedDesired)" in zombie,
+}
+failed_infected_goal_steering_checks = [
+    name for name, passed in infected_goal_steering_checks.items() if not passed
+]
+if failed_infected_goal_steering_checks:
+    print("\\nINFECTED GOAL STEERING VALIDATION FAILED:")
+    for name in failed_infected_goal_steering_checks:
+        print(f"  - {name}")
+    sys.exit(1)
+print(f"Infected goal steering validation passed: {len(infected_goal_steering_checks)} checks.")
