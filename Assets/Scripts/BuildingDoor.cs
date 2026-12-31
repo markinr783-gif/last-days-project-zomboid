@@ -14,8 +14,11 @@ namespace LastDays
         private bool wantsOpen;
         private Quaternion closedRotation;
         private Quaternion openRotation;
-        private readonly System.Collections.Generic.HashSet<int> actorsInside =
-            new System.Collections.Generic.HashSet<int>();
+        // One actor can contribute multiple colliders (body, limb or child
+        // hitboxes). Track each collider so one exit cannot close the door early.
+        private readonly System.Collections.Generic.Dictionary<int,
+            System.Collections.Generic.HashSet<int>> actorCollidersInside =
+                new System.Collections.Generic.Dictionary<int, System.Collections.Generic.HashSet<int>>();
 
         private void Awake()
         {
@@ -60,8 +63,13 @@ namespace LastDays
         private void TrackActor(Collider other)
         {
             if (!TryGetActorId(other, out int actorId)) return;
-            actorsInside.Add(actorId);
-            wantsOpen = actorsInside.Count > 0;
+            if (!actorCollidersInside.TryGetValue(actorId, out var colliderIds))
+            {
+                colliderIds = new System.Collections.Generic.HashSet<int>();
+                actorCollidersInside.Add(actorId, colliderIds);
+            }
+            colliderIds.Add(other.GetInstanceID());
+            wantsOpen = actorCollidersInside.Count > 0;
         }
 
         private void OnTriggerEnter(Collider other)
@@ -77,14 +85,19 @@ namespace LastDays
 
         private void OnTriggerExit(Collider other)
         {
-            if (TryGetActorId(other, out int actorId))
-                actorsInside.Remove(actorId);
-            wantsOpen = actorsInside.Count > 0;
+            if (TryGetActorId(other, out int actorId) &&
+                actorCollidersInside.TryGetValue(actorId, out var colliderIds))
+            {
+                colliderIds.Remove(other.GetInstanceID());
+                if (colliderIds.Count == 0)
+                    actorCollidersInside.Remove(actorId);
+            }
+            wantsOpen = actorCollidersInside.Count > 0;
         }
 
         private void OnDisable()
         {
-            actorsInside.Clear();
+            actorCollidersInside.Clear();
             wantsOpen = false;
         }
     }
