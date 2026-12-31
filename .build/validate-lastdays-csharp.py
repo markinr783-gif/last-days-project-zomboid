@@ -1691,6 +1691,38 @@ if failed_infected_damage_checks:
     sys.exit(1)
 print(f"Infected damage validation passed: {len(infected_damage_checks)} checks.")
 
+# Live survivor stats must be repaired to finite bounds before gameplay uses them.
+survival_stat_checks = {
+    "live update sanitizes health hunger thirst and stamina":
+        all(f"{stat} = ClampFinite({stat}, 100f);" in survival_stats
+            for stat in ("Health", "Hunger", "Thirst", "Stamina")),
+    "live stat sanitization runs before the dead-player early return":
+        survival_stats.index("Health = ClampFinite(Health, 100f);")
+        < survival_stats.index("if (Health <= 0f) return;"),
+    "stamina sprint lookup uses a single cached game and player reference":
+        "GameBootstrap game = GameBootstrap.Instance;" in survival_stats
+        and "PlayerController player = game != null ? game.Player : null;" in survival_stats
+        and "bool isActuallySprinting = player != null && player.IsSprinting;" in survival_stats,
+    "incoming survivor damage sanitizes health before arithmetic":
+        survival_stats.index("Health = ClampFinite(Health, 100f);", survival_stats.index("public void TakeDamage"))
+        < survival_stats.index("Health - Mathf.Clamp(amount, 0f, 500f)", survival_stats.index("public void TakeDamage")),
+    "survivor damage remains nonnegative and capped":
+        "Mathf.Max(0f, Health - Mathf.Clamp(amount, 0f, 500f))" in survival_stats,
+    "sprint eligibility rejects invalid stamina":
+        "!float.IsNaN(Stamina)" in survival_stats
+        and "!float.IsInfinity(Stamina)" in survival_stats
+        and "Stamina > 1f" in survival_stats,
+}
+failed_survival_stat_checks = [
+    name for name, passed in survival_stat_checks.items() if not passed
+]
+if failed_survival_stat_checks:
+    print("\\nSURVIVAL STAT VALIDATION FAILED:")
+    for name in failed_survival_stat_checks:
+        print(f"  - {name}")
+    sys.exit(1)
+print(f"Survival stat validation passed: {len(survival_stat_checks)} checks.")
+
 # The new-game path must validate dependencies before destructive world rebuilds
 # and expose the exact subsystem/object that fails during session creation.
 session_start_at = bootstrap.index("public void StartNewGame(bool freeRoam)")
