@@ -329,13 +329,28 @@ namespace LastDays
             GUI.depth = previousDepth;
         }
 
+        // Keep menu and character-editor controls inside Android cutout and
+        // gesture-safe bounds. Fall back to the full display if the platform
+        // reports an invalid safe area (for example during early startup).
+        private static Rect GetSafeAreaRect()
+        {
+            Rect safeArea = Screen.safeArea;
+            if (safeArea.width <= 0f || safeArea.height <= 0f ||
+                float.IsNaN(safeArea.x) || float.IsNaN(safeArea.y) ||
+                float.IsInfinity(safeArea.width) || float.IsInfinity(safeArea.height))
+                return new Rect(0f, 0f, Screen.width, Screen.height);
+            return safeArea;
+        }
+
         private void DrawMainMenu(bool showGameOver)
         {
-            float scale = Mathf.Clamp(Screen.height / 900f, 0.55f, 1.15f);
-            float panelWidth = Mathf.Min(Screen.width * 0.49f, 520f * scale);
-            float panelHeight = Mathf.Min(Screen.height * 0.76f, 630f * scale);
-            Rect panel = new Rect(Screen.width * 0.035f,
-                Screen.height - panelHeight - Screen.height * 0.055f, panelWidth, panelHeight);
+            Rect safeArea = GetSafeAreaRect();
+            float scale = Mathf.Clamp(safeArea.height / 900f, 0.55f, 1.15f);
+            float panelWidth = Mathf.Min(safeArea.width * 0.49f, 520f * scale);
+            float panelHeight = Mathf.Min(safeArea.height * 0.76f, 630f * scale);
+            Rect panel = new Rect(safeArea.x + safeArea.width * 0.035f,
+                safeArea.y + safeArea.height - panelHeight - safeArea.height * 0.055f,
+                panelWidth, panelHeight);
 
             GUI.color = new Color(0.018f, 0.028f, 0.03f, 0.84f);
             GUI.DrawTexture(panel, Texture2D.whiteTexture);
@@ -435,11 +450,12 @@ namespace LastDays
 
         private void DrawCharacterEditor()
         {
-            float scale = Mathf.Clamp(Screen.height / 900f, 0.55f, 1.1f);
-            float width = Mathf.Min(Screen.width * 0.95f, 960f * scale);
-            float height = Mathf.Min(Screen.height * 0.92f, 760f * scale);
-            Rect panel = new Rect((Screen.width - width) * 0.5f,
-                (Screen.height - height) * 0.5f, width, height);
+            Rect safeArea = GetSafeAreaRect();
+            float scale = Mathf.Clamp(safeArea.height / 900f, 0.55f, 1.1f);
+            float width = Mathf.Min(safeArea.width * 0.95f, 960f * scale);
+            float height = Mathf.Min(safeArea.height * 0.92f, 760f * scale);
+            Rect panel = new Rect(safeArea.x + (safeArea.width - width) * 0.5f,
+                safeArea.y + (safeArea.height - height) * 0.5f, width, height);
 
             GUI.color = new Color(0f, 0f, 0f, 0.46f);
             GUI.DrawTexture(new Rect(panel.x + 8f * scale, panel.y + 10f * scale,
