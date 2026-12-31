@@ -186,6 +186,14 @@ namespace LastDays
             if (paused) SaveGame();
         }
 
+        // Some Android interruptions report focus loss before (or without) a
+        // pause callback. Save on both lifecycle paths so the last checkpoint
+        // survives app switching, system overlays and incoming interruptions.
+        private void OnApplicationFocus(bool hasFocus)
+        {
+            if (!hasFocus) SaveGame();
+        }
+
         private void OnApplicationQuit() { SaveGame(); }
 
         private void OnDestroy()
