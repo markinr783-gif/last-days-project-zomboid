@@ -487,7 +487,7 @@ namespace LastDays
             float previewX = panel.x + width * 0.68f;
             float previewWidth = width * 0.27f;
             float previewY = panel.y + 88f * scale;
-            float previewHeight = height * 0.57f;
+            float previewHeight = height * 0.53f;
             DrawCharacterPreview(new Rect(previewX, previewY, previewWidth, previewHeight),
                 scale, label);
 
@@ -508,8 +508,8 @@ namespace LastDays
                 errorStyle.fontSize = Mathf.Clamp(Mathf.RoundToInt(13f * scale), 9, 15);
                 errorStyle.normal.textColor = new Color(1f, 0.48f, 0.36f, 1f);
                 errorStyle.wordWrap = true;
-                GUI.Label(new Rect(panel.x + 30f * scale, panel.y + height - 123f * scale,
-                    width - 60f * scale, 38f * scale), startFailureMessage, errorStyle);
+                GUI.Label(new Rect(panel.x + 30f * scale, panel.y + height - 140f * scale,
+                    width - 60f * scale, 36f * scale), startFailureMessage, errorStyle);
             }
 
             float buttonY = panel.y + height - 52f * scale;
@@ -1012,7 +1012,7 @@ namespace LastDays
             }
 
             int waitFrames = 0;
-            while (bootstrap.AppearanceRebuildPending && waitFrames < 120)
+            while (bootstrap != null && bootstrap.AppearanceRebuildPending && waitFrames < 120)
             {
                 waitFrames++;
                 yield return null;
@@ -1020,6 +1020,9 @@ namespace LastDays
 
             try
             {
+                if (bootstrap == null)
+                    throw new System.InvalidOperationException("Контроллер игры был удалён во время запуска.");
+
                 if (bootstrap.AppearanceRebuildPending)
                     throw new System.TimeoutException("Не удалось подготовить модель персонажа за отведённое время.");
 
