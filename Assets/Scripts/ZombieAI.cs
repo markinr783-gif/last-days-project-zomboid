@@ -396,7 +396,7 @@ namespace LastDays
             bool currentlyStuck = Time.time < stuckUntil;
             bool stuckStateChanged = currentlyStuck != cachedSteeringWasStuck;
             bool cachedDirectionIsStale = cachedSteeringDirection.sqrMagnitude > 0.0001f &&
-                Vector3.Dot(cachedSteeringDirection.normalized, normalizedDesired) < -0.15f;
+                Vector3.Dot(cachedSteeringDirection.normalized, normalizedDesired) < 0.35f;
             if (Time.time >= nextSteeringUpdateAt ||
                 cachedSteeringDirection.sqrMagnitude < 0.0001f ||
                 cachedDirectionIsStale || stuckStateChanged)
