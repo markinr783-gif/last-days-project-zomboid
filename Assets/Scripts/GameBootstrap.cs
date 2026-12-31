@@ -11,6 +11,7 @@ namespace LastDays
         public bool IsFreeRoam { get; private set; }
         public bool WorldReady { get; private set; }
         public bool AppearanceRebuildPending => appearanceRebuildPending;
+        public string AppearanceRebuildFailure => appearanceRebuildFailure;
         public string WorldStartupError { get; private set; }
         public int Kills => kills;
         public bool RadioUnlocked => hasFood && hasWater && !radioReached;
@@ -108,6 +109,7 @@ namespace LastDays
         private bool hasWater;
         private bool importedPlayerModel;
         private bool appearanceRebuildPending;
+        private string appearanceRebuildFailure = "";
         private string worldStartupStage = "создание интерфейса";
         private bool sessionStarted;
         private float saveTimer;
@@ -1034,26 +1036,44 @@ namespace LastDays
         private System.Collections.IEnumerator RebuildPlayerAppearance()
         {
             appearanceRebuildPending = true;
-            Transform root = Player.transform;
+            appearanceRebuildFailure = "";
+            Transform root = Player != null ? Player.transform : null;
+            if (root == null)
+            {
+                appearanceRebuildFailure = "Игровой персонаж не найден.";
+                appearanceRebuildPending = false;
+                yield break;
+            }
+
             for (int i = root.childCount - 1; i >= 0; i--)
             {
                 Transform child = root.GetChild(i);
-                Destroy(child.gameObject);
+                if (child != null) Destroy(child.gameObject);
             }
 
             // Destroy is deferred until the end of the frame. Wait before adding
             // the new model so PlayerController caches only the replacement rig.
             yield return null;
-            if (Player == null)
+
+            try
+            {
+                if (Player == null || root == null)
+                    throw new System.InvalidOperationException("Персонаж был удалён во время смены внешности.");
+
+                BuildSurvivorVisual(root);
+                Player.name = PlayerPrefs.GetString("LastDays.CharacterName", "Алекс Морозов") + " • Выживший";
+                Player.RefreshAnimationRig();
+            }
+            catch (System.Exception exception)
+            {
+                appearanceRebuildFailure = exception.GetType().Name + ": " + exception.Message;
+                Debug.LogError("[LastDays] Survivor appearance rebuild failed: " + exception);
+                Debug.LogException(exception);
+            }
+            finally
             {
                 appearanceRebuildPending = false;
-                yield break;
             }
-
-            BuildSurvivorVisual(root);
-            Player.name = PlayerPrefs.GetString("LastDays.CharacterName", "Алекс Морозов") + " • Выживший";
-            Player.RefreshAnimationRig();
-            appearanceRebuildPending = false;
         }
 
         public void StartNewGame(bool freeRoam)
