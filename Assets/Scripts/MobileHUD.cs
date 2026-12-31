@@ -69,6 +69,10 @@ namespace LastDays
         private int characterPreviewSignature = int.MinValue;
         private const int CharacterPreviewLayer = 31;
         private Transform canvasRoot;
+        private RectTransform gameplaySafeAreaRoot;
+        private Rect appliedGameplaySafeArea;
+        private int appliedSafeAreaScreenWidth;
+        private int appliedSafeAreaScreenHeight;
 
         public static Vector2 ConsumeLookDelta()
         {
@@ -158,6 +162,7 @@ namespace LastDays
             canvasObject.GetComponent<CanvasScaler>().referenceResolution = new Vector2(1920, 1080);
             canvasObject.GetComponent<CanvasScaler>().matchWidthOrHeight = 0.5f;
             canvasObject.AddComponent<GraphicRaycaster>();
+            CreateGameplaySafeAreaRoot(canvas.transform);
             EventSystem eventSystem = FindObjectOfType<EventSystem>();
             if (eventSystem == null)
             {
@@ -172,31 +177,31 @@ namespace LastDays
                 touchModule = eventSystem.gameObject.AddComponent<StandaloneInputModule>();
             touchModule.enabled = true;
 
-            statusText = MakeText(canvas.transform, "STATUS", new Vector2(0, 1), new Vector2(0, 1), new Vector2(28, -25), new Vector2(560, 210), 28, TextAnchor.UpperLeft);
-            objectiveText = MakeText(canvas.transform, "OBJECTIVE", new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -28), new Vector2(900, 125), 28, TextAnchor.UpperCenter);
-            messageText = MakeText(canvas.transform, "MESSAGE", new Vector2(0.5f, 0.72f), new Vector2(0.5f, 0.72f), Vector2.zero, new Vector2(1000, 80), 34, TextAnchor.MiddleCenter);
-            subtitleText = MakeText(canvas.transform, "CINEMATIC SUBTITLES", new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 105), new Vector2(1500, 118), 34, TextAnchor.MiddleCenter);
+            statusText = MakeText(gameplaySafeAreaRoot, "STATUS", new Vector2(0, 1), new Vector2(0, 1), new Vector2(28, -25), new Vector2(560, 210), 28, TextAnchor.UpperLeft);
+            objectiveText = MakeText(gameplaySafeAreaRoot, "OBJECTIVE", new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -28), new Vector2(900, 125), 28, TextAnchor.UpperCenter);
+            messageText = MakeText(gameplaySafeAreaRoot, "MESSAGE", new Vector2(0.5f, 0.72f), new Vector2(0.5f, 0.72f), Vector2.zero, new Vector2(1000, 80), 34, TextAnchor.MiddleCenter);
+            subtitleText = MakeText(gameplaySafeAreaRoot, "CINEMATIC SUBTITLES", new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 105), new Vector2(1500, 118), 34, TextAnchor.MiddleCenter);
             subtitleText.color = new Color(1f, 0.96f, 0.84f, 1f);
             subtitleText.gameObject.AddComponent<Shadow>().effectColor = new Color(0f, 0f, 0f, 0.95f);
             subtitleText.gameObject.AddComponent<Outline>().effectColor = new Color(0f, 0f, 0f, 0.9f);
             subtitleText.text = "";
 
-            RectTransform stick = MakePanel(canvas.transform, "Movement Joystick", new Vector2(0, 0), new Vector2(0, 0), new Vector2(175, 170), new Vector2(280, 280), new Color(0.04f, 0.06f, 0.07f, 0.42f));
+            RectTransform stick = MakePanel(gameplaySafeAreaRoot, "Movement Joystick", new Vector2(0, 0), new Vector2(0, 0), new Vector2(175, 170), new Vector2(280, 280), new Color(0.04f, 0.06f, 0.07f, 0.42f));
             VirtualJoystick joystick = stick.gameObject.AddComponent<VirtualJoystick>();
             joystick.Initialize();
-            MakeButton(canvas.transform, "ATTACK", new Vector2(1, 0), new Vector2(1, 0), new Vector2(-175, 180), new Vector2(230, 150), () => GameBootstrap.Instance?.Player?.Attack(), new Color(0.55f, 0.12f, 0.10f, 0.9f), 32);
-            Button sprint = MakeButton(canvas.transform, "RUN", new Vector2(1, 0), new Vector2(1, 0), new Vector2(-420, 150), new Vector2(180, 115), ToggleSprint, new Color(0.13f, 0.20f, 0.24f, 0.9f), 27);
+            MakeButton(gameplaySafeAreaRoot, "ATTACK", new Vector2(1, 0), new Vector2(1, 0), new Vector2(-175, 180), new Vector2(230, 150), () => GameBootstrap.Instance?.Player?.Attack(), new Color(0.55f, 0.12f, 0.10f, 0.9f), 32);
+            Button sprint = MakeButton(gameplaySafeAreaRoot, "RUN", new Vector2(1, 0), new Vector2(1, 0), new Vector2(-420, 150), new Vector2(180, 115), ToggleSprint, new Color(0.13f, 0.20f, 0.24f, 0.9f), 27);
             sprintLabel = sprint.GetComponentInChildren<Text>();
-            Button eat = MakeButton(canvas.transform, "ЕДА 0", new Vector2(1, 0), new Vector2(1, 0), new Vector2(-650, 150), new Vector2(145, 100), Eat, new Color(0.30f, 0.24f, 0.10f, 0.92f), 21);
+            Button eat = MakeButton(gameplaySafeAreaRoot, "ЕДА 0", new Vector2(1, 0), new Vector2(1, 0), new Vector2(-650, 150), new Vector2(145, 100), Eat, new Color(0.30f, 0.24f, 0.10f, 0.92f), 21);
             foodLabel = eat.GetComponentInChildren<Text>();
-            Button drink = MakeButton(canvas.transform, "ВОДА 0", new Vector2(1, 0), new Vector2(1, 0), new Vector2(-815, 150), new Vector2(145, 100), Drink, new Color(0.08f, 0.28f, 0.38f, 0.92f), 19);
+            Button drink = MakeButton(gameplaySafeAreaRoot, "ВОДА 0", new Vector2(1, 0), new Vector2(1, 0), new Vector2(-815, 150), new Vector2(145, 100), Drink, new Color(0.08f, 0.28f, 0.38f, 0.92f), 19);
             waterLabel = drink.GetComponentInChildren<Text>();
-            Button medkit = MakeButton(canvas.transform, "АПТЕЧКА 0", new Vector2(1, 0), new Vector2(1, 0), new Vector2(-980, 150), new Vector2(155, 100), UseMedkit, new Color(0.27f, 0.30f, 0.27f, 0.92f), 17);
+            Button medkit = MakeButton(gameplaySafeAreaRoot, "АПТЕЧКА 0", new Vector2(1, 0), new Vector2(1, 0), new Vector2(-980, 150), new Vector2(155, 100), UseMedkit, new Color(0.27f, 0.30f, 0.27f, 0.92f), 17);
             medkitLabel = medkit.GetComponentInChildren<Text>();
-            MakeLookPad(canvas.transform);
-            Button sneak = MakeButton(canvas.transform, "ТИХО", new Vector2(1, 0), new Vector2(1, 0), new Vector2(-420, 300), new Vector2(180, 105), ToggleSneak, new Color(0.16f, 0.25f, 0.18f, 0.92f), 22);
+            MakeLookPad(gameplaySafeAreaRoot);
+            Button sneak = MakeButton(gameplaySafeAreaRoot, "ТИХО", new Vector2(1, 0), new Vector2(1, 0), new Vector2(-420, 300), new Vector2(180, 105), ToggleSneak, new Color(0.16f, 0.25f, 0.18f, 0.92f), 22);
             stealthLabel = sneak.GetComponentInChildren<Text>();
-            Button cameraMode = MakeButton(canvas.transform, "ИЗОМЕТРИЯ", new Vector2(1, 1), new Vector2(1, 1), new Vector2(-155, -265), new Vector2(245, 90), ToggleCameraMode, new Color(0.12f, 0.20f, 0.24f, 0.9f), 22);
+            Button cameraMode = MakeButton(gameplaySafeAreaRoot, "ИЗОМЕТРИЯ", new Vector2(1, 1), new Vector2(1, 1), new Vector2(-155, -265), new Vector2(245, 90), ToggleCameraMode, new Color(0.12f, 0.20f, 0.24f, 0.9f), 22);
             cameraModeLabel = cameraMode.GetComponentInChildren<Text>();
             SetMessage("РИВЕРТОН • ДЕНЬ 1\nНайди припасы и выйди на связь.");
             BuildMainMenu();
@@ -229,6 +234,7 @@ namespace LastDays
 
         private void Update()
         {
+            UpdateGameplaySafeArea();
             if (characterEditorVisible && characterPreviewRoot != null)
                 characterPreviewRoot.transform.Rotate(0f, 22f * Mathf.Clamp(Time.unscaledDeltaTime, 0f, 0.1f), 0f, Space.World);
 
@@ -352,6 +358,55 @@ namespace LastDays
 
             GUI.color = previousColor;
             GUI.depth = previousDepth;
+        }
+
+        private void CreateGameplaySafeAreaRoot(Transform parent)
+        {
+            GameObject safeAreaObject = new GameObject("Gameplay HUD Safe Area", typeof(RectTransform));
+            gameplaySafeAreaRoot = safeAreaObject.GetComponent<RectTransform>();
+            gameplaySafeAreaRoot.SetParent(parent, false);
+            gameplaySafeAreaRoot.pivot = new Vector2(0.5f, 0.5f);
+            UpdateGameplaySafeArea(true);
+        }
+
+        // All touch controls and gameplay labels share one safe-area container.
+        // Anchors are normalized, so the layout also adapts after rotation/resizing.
+        private void UpdateGameplaySafeArea(bool force = false)
+        {
+            if (gameplaySafeAreaRoot == null) return;
+
+            Rect safeArea = GetSafeAreaRect();
+            if (!force && appliedSafeAreaScreenWidth == Screen.width &&
+                appliedSafeAreaScreenHeight == Screen.height &&
+                Mathf.Approximately(appliedGameplaySafeArea.x, safeArea.x) &&
+                Mathf.Approximately(appliedGameplaySafeArea.y, safeArea.y) &&
+                Mathf.Approximately(appliedGameplaySafeArea.width, safeArea.width) &&
+                Mathf.Approximately(appliedGameplaySafeArea.height, safeArea.height))
+                return;
+
+            float screenWidth = Mathf.Max(1f, Screen.width);
+            float screenHeight = Mathf.Max(1f, Screen.height);
+            Vector2 min = new Vector2(
+                Mathf.Clamp01(safeArea.xMin / screenWidth),
+                Mathf.Clamp01(safeArea.yMin / screenHeight));
+            Vector2 max = new Vector2(
+                Mathf.Clamp01(safeArea.xMax / screenWidth),
+                Mathf.Clamp01(safeArea.yMax / screenHeight));
+
+            // A malformed platform safe-area report must never invert the anchors.
+            if (max.x <= min.x || max.y <= min.y)
+            {
+                min = Vector2.zero;
+                max = Vector2.one;
+            }
+
+            gameplaySafeAreaRoot.anchorMin = min;
+            gameplaySafeAreaRoot.anchorMax = max;
+            gameplaySafeAreaRoot.anchoredPosition = Vector2.zero;
+            gameplaySafeAreaRoot.sizeDelta = Vector2.zero;
+            appliedGameplaySafeArea = safeArea;
+            appliedSafeAreaScreenWidth = Screen.width;
+            appliedSafeAreaScreenHeight = Screen.height;
         }
 
         // Keep menu and character-editor controls inside Android cutout and
