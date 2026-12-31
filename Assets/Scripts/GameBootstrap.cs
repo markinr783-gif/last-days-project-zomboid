@@ -1233,7 +1233,7 @@ namespace LastDays
             PlayerPrefs.SetInt("LastDays.SaveFinalGateOpened", finalGateOpened ? 1 : 0);
             PlayerPrefs.SetInt("LastDays.SaveCampaignCompleted", campaignCompleted ? 1 : 0);
             PlayerPrefs.SetInt("LastDays.SaveFreeRoam", IsFreeRoam ? 1 : 0);
-            PlayerPrefs.SetString("LastDays.SaveObjective", CurrentObjective ?? "");
+            PlayerPrefs.SetString("LastDays.SaveObjective", NormalizeSavedObjective(CurrentObjective, IsFreeRoam));
             // Write the version marker last so an interrupted save is not mistaken for a complete one.
             PlayerPrefs.SetInt("LastDays.SaveVersion", 2);
             PlayerPrefs.Save();
@@ -1242,6 +1242,23 @@ namespace LastDays
         private static bool IsFiniteSaveValue(float value)
         {
             return !float.IsNaN(value) && !float.IsInfinity(value);
+        }
+
+        private static string NormalizeSavedObjective(string value, bool freeRoam)
+        {
+            string fallback = freeRoam
+                ? "СВОБОДНЫЙ РЕЖИМ • Исследуй Ривертон, собирай припасы и выживай."
+                : "Найдите консервы и воду (0/2).";
+            if (string.IsNullOrWhiteSpace(value)) return fallback;
+
+            // PlayerPrefs can outlive several game versions. Keep old or damaged
+            // objective text bounded and free of control characters before HUD use.
+            char[] safe = value.Trim().ToCharArray();
+            for (int i = 0; i < safe.Length; i++)
+                if (char.IsControl(safe[i])) safe[i] = ' ';
+            string normalized = new string(safe).Trim();
+            if (normalized.Length == 0) return fallback;
+            return normalized.Length > 180 ? normalized.Substring(0, 180) : normalized;
         }
 
         private bool HasValidSavedPlayerState()
@@ -1341,9 +1358,8 @@ namespace LastDays
             IsFreeRoam = PlayerPrefs.GetInt("LastDays.SaveFreeRoam", 0) != 0;
             IsGameOver = false;
             sessionStarted = true;
-            CurrentObjective = PlayerPrefs.GetString("LastDays.SaveObjective", IsFreeRoam
-                ? "СВОБОДНЫЙ РЕЖИМ • Исследуй Ривертон, собирай припасы и выживай."
-                : "Найдите консервы и воду (0/2).");
+            CurrentObjective = NormalizeSavedObjective(
+                PlayerPrefs.GetString("LastDays.SaveObjective", ""), IsFreeRoam);
             if (worldRoot != null) worldRoot.gameObject.SetActive(true);
             Player.gameObject.SetActive(true);
             Player.ActivateGameplay();
