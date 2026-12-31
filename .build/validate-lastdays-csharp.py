@@ -50,6 +50,10 @@ if failed:
 
 print(f"C# syntax validation passed: {len(files)} source files parsed without errors.")
 
+# Guard the chapter hand-off and searchable-object progression against regressions.
+bootstrap_path = SOURCE_ROOT / "GameBootstrap.cs"
+bootstrap = bootstrap_path.read_text(encoding="utf-8")
+
 # A mobile app can lose focus before Unity reports that it is paused. The game
 # must checkpoint on either lifecycle callback to protect recent progress.
 mobile_save_checks = {
@@ -68,9 +72,6 @@ if failed_mobile_save_checks:
     sys.exit(1)
 print(f"Mobile checkpoint validation passed: {len(mobile_save_checks)} checks.")
 
-# Guard the chapter hand-off and searchable-object progression against regressions.
-bootstrap_path = SOURCE_ROOT / "GameBootstrap.cs"
-bootstrap = bootstrap_path.read_text(encoding="utf-8")
 mission_requirements = {
     "industrial district is created with the world": "BuildIndustrialDistrict();" in bootstrap,
     "industrial entrance starts the mission": "ReachIndustrialDepot()" in bootstrap and "IndustrialDepotEntranceTrigger" in bootstrap,
