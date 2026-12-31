@@ -2965,6 +2965,14 @@ namespace LastDays
         public bool CompleteCampObjective(string missionKey)
         {
             if (!CanSearchCampObjective(missionKey)) return false;
+            // The pharmacy cache grants one medkit. Keep the objective searchable
+            // until the survivor has room instead of silently discarding the reward.
+            if (missionKey == "pharmacy_supply" &&
+                (PlayerStats == null || PlayerStats.Medkits >= 99))
+            {
+                hud?.SetMessage("НЕТ МЕСТА • Освободи слот для аптечки, затем обыщи шкаф.");
+                return false;
+            }
             if (missionKey == "camp_gate_part")
             {
                 campGatePartsFound = Mathf.Clamp(campGatePartsFound + 1, 0, 2);
