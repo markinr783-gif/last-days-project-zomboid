@@ -1757,7 +1757,7 @@ hud_partial_init_checks = {
         "PlayerController player = bootstrap.Player;" in hud_update_method
         and "if (cameraModeLabel != null && player != null)" in hud_update_method,
     "HUD updates optional inventory and control labels independently":
-        all(f"if ({name} != null)" in hud_update_method for name in (
+        all(f"if ({name} != null" in hud_update_method for name in (
             "sprintLabel", "stealthLabel", "foodLabel", "waterLabel", "medkitLabel", "cameraModeLabel"
         )),
 }
