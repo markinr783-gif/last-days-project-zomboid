@@ -13,6 +13,7 @@ namespace LastDays
         public bool AppearanceRebuildPending => appearanceRebuildPending;
         public string AppearanceRebuildFailure => appearanceRebuildFailure;
         public string WorldStartupError { get; private set; }
+        public string LastSessionStartStage { get; private set; }
         public int Kills => kills;
         public bool RadioUnlocked => hasFood && hasWater && !radioReached;
         public bool SchoolCampUnlocked => radioReached && !schoolCampReached && !IsFreeRoam;
@@ -803,15 +804,21 @@ namespace LastDays
 
         private void RebuildRuntimeEntities()
         {
+            LastSessionStartStage = "очистка старых точек взаимодействия";
             WorldPickup.ClearNearby();
             SearchableContainer.ClearNearby();
             if (worldActorsRoot != null) Destroy(worldActorsRoot.gameObject);
             if (worldLootRoot != null) Destroy(worldLootRoot.gameObject);
             worldActorsRoot = null;
             worldLootRoot = null;
+
+            LastSessionStartStage = "создание корней объектов мира";
             EnsureRuntimeRoots();
+            LastSessionStartStage = "создание заражённых";
             BuildZombies();
+            LastSessionStartStage = "создание припасов";
             BuildPickups();
+            LastSessionStartStage = "создание поисковых контейнеров";
             BuildSearchableContainers();
         }
 
@@ -879,6 +886,7 @@ namespace LastDays
 
         private void CreateInfected(Vector3 position, int variant)
         {
+            LastSessionStartStage = "создание заражённого №" + (variant + 1);
             if (PlayerPrefs.GetInt("LastDays.KilledZombie." + variant, 0) != 0) return;
             GameObject zombie = GameObject.CreatePrimitive(PrimitiveType.Capsule);
             zombie.transform.SetParent(worldActorsRoot, false);
@@ -1078,8 +1086,15 @@ namespace LastDays
 
         public void StartNewGame(bool freeRoam)
         {
+            LastSessionStartStage = "проверка персонажа и игрового мира";
+            if (!WorldReady || Player == null || PlayerStats == null || worldRoot == null)
+                throw new System.InvalidOperationException(
+                    "Нельзя начать выживание: игрок, характеристики или корень мира не готовы.");
+
             // A second New Game must restore supplies and infected removed during the previous run.
+            LastSessionStartStage = "очистка сохранённых предметов и заражённых";
             ClearPersistentWorldState();
+            LastSessionStartStage = "пересоздание игровых объектов";
             RebuildRuntimeEntities();
             IsGameOver = false;
             radioReached = false;
@@ -1124,6 +1139,7 @@ namespace LastDays
             recentNoisePosition = Vector3.zero;
             recentNoiseRadius = 0f;
             recentNoiseUntil = 0f;
+            LastSessionStartStage = "сброс мобильного управления и припасов";
             MobileHUD.SetSneak(false);
             hasFood = false;
             hasWater = false;
@@ -1136,14 +1152,18 @@ namespace LastDays
                 Player.transform.position = new Vector3(0f, 1f, -1.5f);
                 Player.transform.rotation = Quaternion.identity;
             }
-            PlayerStats?.ResetForNewGame();
+            LastSessionStartStage = "сброс характеристик выжившего";
+            PlayerStats.ResetForNewGame();
+            LastSessionStartStage = freeRoam ? "включение свободного режима" : "запуск сюжетного режима";
             if (freeRoam) EnableFreeRoam();
             else
             {
                 BeginStoryMode();
                 StartCoroutine(PlayOpeningPrologue());
             }
+            LastSessionStartStage = "сохранение новой сессии";
             SaveGame();
+            LastSessionStartStage = "";
         }
 
         private System.Collections.IEnumerator PlayOpeningPrologue()
@@ -1429,6 +1449,7 @@ namespace LastDays
 
         private void CreatePickup(PickupType type, Vector3 position, Color color, string label)
         {
+            LastSessionStartStage = "создание припаса «" + label + "»";
             string persistenceKey = "LastDays.WorldPickup." + type + "." +
                 Mathf.RoundToInt(position.x) + "." + Mathf.RoundToInt(position.z);
             persistentWorldKeys.Add(persistenceKey);
@@ -2103,6 +2124,7 @@ namespace LastDays
 
         private void CreateSearchableContainer(string label, Vector3 position, PickupType loot, Color color, string missionKey = null)
         {
+            LastSessionStartStage = "создание контейнера «" + label + "»";
             string persistenceKey = "LastDays.WorldSearch." +
                 Mathf.RoundToInt(position.x) + "." + Mathf.RoundToInt(position.z);
             persistentWorldKeys.Add(persistenceKey);
