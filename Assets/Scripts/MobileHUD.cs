@@ -437,10 +437,12 @@ namespace LastDays
             if (!string.IsNullOrEmpty(startFailureMessage))
             {
                 GUIStyle errorStyle = new GUIStyle(label);
+                errorStyle.fontSize = Mathf.Clamp(Mathf.RoundToInt(14f * scale), 10, 16);
                 errorStyle.normal.textColor = new Color(1f, 0.48f, 0.36f, 1f);
                 errorStyle.wordWrap = true;
-                GUI.Label(new Rect(panel.x + 30f * scale, panel.y + height - 128f * scale,
-                    width - 60f * scale, 34f * scale), startFailureMessage, errorStyle);
+                // The startup subsystem and exception can span two lines on phones.
+                GUI.Label(new Rect(panel.x + 30f * scale, panel.y + height - 150f * scale,
+                    width - 60f * scale, 48f * scale), startFailureMessage, errorStyle);
             }
 
             float backWidth = width * 0.26f;
