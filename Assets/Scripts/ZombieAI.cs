@@ -24,7 +24,7 @@ namespace LastDays
         private float staggerUntil;
         private Vector3 knockbackVelocity;
         private float verticalVelocity;
-        private readonly Collider[] nearbyInfected = new Collider[12];
+        private Collider[] nearbyInfected = new Collider[12];
         private readonly RaycastHit[] obstacleHits = new RaycastHit[8];
         // Shared candidate angles avoid allocating an array for every infected.
         private static readonly float[] SteeringAngles = { 0f, -30f, 30f, -60f, 60f, -90f, 90f, 145f, -145f };
@@ -371,11 +371,26 @@ namespace LastDays
             return cachedSteeringDirection;
         }
 
+        private int CollectNearbyInfected(Vector3 center, float radius)
+        {
+            int count = Physics.OverlapSphereNonAlloc(center, radius, nearbyInfected,
+                Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+
+            // A dense horde can contain more neighbours than the initial
+            // allocation. Expand only on saturation and reuse the buffer.
+            while (count == nearbyInfected.Length && nearbyInfected.Length < 96)
+            {
+                System.Array.Resize(ref nearbyInfected, nearbyInfected.Length * 2);
+                count = Physics.OverlapSphereNonAlloc(center, radius, nearbyInfected,
+                    Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+            }
+            return count;
+        }
+
         private Vector3 ApplyCrowdSeparation(Vector3 desiredDirection)
         {
-            int count = Physics.OverlapSphereNonAlloc(
-                transform.position + Vector3.up * 0.8f, 1.35f, nearbyInfected,
-                Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+            int count = CollectNearbyInfected(
+                transform.position + Vector3.up * 0.8f, 1.35f);
             Vector3 separation = Vector3.zero;
             int neighbours = 0;
             for (int i = 0; i < count; i++)
