@@ -240,6 +240,11 @@ zombie_vision_checks = {
     "infected vision expands a saturated hit buffer without allocating every frame":
         "while (hitCount == visionHits.Length && visionHits.Length < 64)" in vision_method
         and "System.Array.Resize(ref visionHits" in vision_method,
+    "infected vision fails closed if the maximum hit buffer remains saturated":
+        "if (hitCount == visionHits.Length && visionHits.Length >= 64)" in vision_method
+        and "return false;" in vision_method[
+            vision_method.index("if (hitCount == visionHits.Length && visionHits.Length >= 64)"):
+            vision_method.index("float nearestDistance = float.PositiveInfinity;")],
     "infected vision still respects walls and closed doors":
         "nearestTransform == null || nearestTransform == candidate" in vision_method
         and "nearestTransform.IsChildOf(candidate)" in vision_method,
