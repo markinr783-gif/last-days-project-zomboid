@@ -1102,11 +1102,18 @@ android_workflow_checks = {
     "Android workflow requires ARM64 IL2CPP libraries":
         "lib/arm64-v8a/libil2cpp.so" in workflow_text
         and "lib/arm64-v8a/libunity.so" in workflow_text,
-    "Android workflow rejects non-XML or binary Unity license secrets":
-        'license_text.lstrip().startswith("<")' in workflow_text
-        and '"</" not in license_text' in workflow_text
-        and 'ord(char) < 32' in workflow_text
-        and 'raw text of the activated Unity .ulf license file' in workflow_text,
+    "Android workflow verifies Unity license XML and embedded Personal serial":
+        all(part in workflow_text for part in (
+            "ET.fromstring(license_text)",
+            'root.find(".//License")',
+            'root.find(".//DeveloperData")',
+            "base64.b64decode(encoded_serial, validate=True)",
+            'decoded_serial[4:].decode("ascii")',
+            're.fullmatch(r"[A-Z0-9]{2}(?:-[A-Z0-9]{4}){5}", serial)',
+            "secret contents were not displayed",
+        ))
+        and 'license_text.lstrip().startswith("<")' in workflow_text
+        and 'ord(char) < 32' in workflow_text,
 }
 failed_android_workflow_checks = [name for name, passed in android_workflow_checks.items() if not passed]
 if failed_android_workflow_checks:
