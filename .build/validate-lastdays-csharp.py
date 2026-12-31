@@ -298,20 +298,26 @@ world_persistence_checks = {
     "new game clears every supported killed-infected flag":
         "for (int i = 0; i < 46; i++)" in bootstrap
         and 'PlayerPrefs.DeleteKey("LastDays.KilledZombie." + i);' in bootstrap,
-    "world persistence is flushed to device storage":
-        world_pickup.count("PlayerPrefs.Save();") >= 1
-        and searchable.count("PlayerPrefs.Save();") >= 1
-        and "PlayerPrefs.Save();" in bootstrap,
+    "inventory and world state are flushed together through the validated save path":
+        "PlayerPrefs.Save();" in bootstrap
+        and "SaveGame();" in bootstrap[bootstrap.index("public bool Collect(PickupType type)"):
+            bootstrap.index("public void ReachRadioStation()")]
+        and "SaveGame();" in bootstrap[bootstrap.index("public bool CompleteCampObjective"):
+            bootstrap.index("public void OnZombieKilled")],
     "full inventory does not destroy a world pickup":
-        "if (!game.Collect(pickup.Type)) return false;" in world_pickup
-        and world_pickup.index("if (!game.Collect(pickup.Type)) return false;")
+        "if (!game.CanCollect(pickup.Type)) return false;" in world_pickup
+        and world_pickup.index("if (!game.CanCollect(pickup.Type)) return false;")
         < world_pickup.index("pickup.collected = true;")
-        < world_pickup.index('PlayerPrefs.SetInt(pickup.persistenceKey, 1);'),
+        < world_pickup.index('PlayerPrefs.SetInt(pickup.persistenceKey, 1);')
+        and "if (!game.Collect(pickup.Type))" in world_pickup
+        and "pickup.collected = false;" in world_pickup,
     "full inventory does not consume a searchable supply container":
-        "if (!game.Collect(container.loot)) return false;" in searchable
-        and searchable.index("if (!game.Collect(container.loot)) return false;")
+        "if (!isMissionObjective && !game.CanCollect(container.loot)) return false;" in searchable
+        and searchable.index("if (!isMissionObjective && !game.CanCollect(container.loot)) return false;")
         < searchable.index("container.searched = true;")
-        < searchable.index('PlayerPrefs.SetInt(container.persistenceKey, 1);'),
+        < searchable.index('PlayerPrefs.SetInt(container.persistenceKey, 1);')
+        and "bool completed = isMissionObjective" in searchable
+        and "container.searched = false;" in searchable,
     "all supply stacks reject overflow and invalid pickup types":
         "public bool Collect(PickupType type)" in bootstrap
         and all(part in bootstrap for part in (
