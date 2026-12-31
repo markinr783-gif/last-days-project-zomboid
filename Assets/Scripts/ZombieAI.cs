@@ -388,11 +388,18 @@ namespace LastDays
             desiredDirection.y = 0f;
             if (desiredDirection.sqrMagnitude < 0.0001f) return Vector3.zero;
 
-            if (Time.time >= nextSteeringUpdateAt || cachedSteeringDirection.sqrMagnitude < 0.0001f)
+            Vector3 normalizedDesired = desiredDirection.normalized;
+            // A cached detour is useful only while it still broadly points toward
+            // the current goal. Refresh immediately if the target has moved around
+            // a corner or the survivor has changed direction sharply.
+            bool cachedDirectionIsStale = cachedSteeringDirection.sqrMagnitude > 0.0001f &&
+                Vector3.Dot(cachedSteeringDirection.normalized, normalizedDesired) < -0.15f;
+            if (Time.time >= nextSteeringUpdateAt ||
+                cachedSteeringDirection.sqrMagnitude < 0.0001f || cachedDirectionIsStale)
             {
                 nextSteeringUpdateAt = Time.time + Random.Range(0.10f, 0.16f);
                 cachedSteeringDirection = AvoidObstacles(
-                    ApplyCrowdSeparation(desiredDirection.normalized));
+                    ApplyCrowdSeparation(normalizedDesired));
                 if (cachedSteeringDirection.sqrMagnitude > 0.0001f)
                     cachedSteeringDirection.Normalize();
             }
