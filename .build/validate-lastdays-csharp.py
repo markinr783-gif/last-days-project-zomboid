@@ -654,7 +654,7 @@ obstacle_steering_checks = {
         "Random.Range(0.10f, 0.16f)" in steering_method
         and "Time.time >= nextSteeringUpdateAt" in steering_method,
     "crowd separation and obstacle probes run only on a steering refresh":
-        "ApplyCrowdSeparation(desiredDirection.normalized)" in steering_method
+        "ApplyCrowdSeparation(normalizedDesired)" in steering_method
         and "AvoidObstacles(" in steering_method
         and "ApplyCrowdSeparation(" not in zombie_update,
     "cached steering returns a normalized direction":
