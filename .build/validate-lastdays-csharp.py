@@ -2061,3 +2061,26 @@ if failed_infected_goal_steering_checks:
         print(f"  - {name}")
     sys.exit(1)
 print(f"Infected goal steering validation passed: {len(infected_goal_steering_checks)} checks.")
+
+
+# A stuck-recovery transition must invalidate a cached detour immediately.
+infected_stuck_steering_checks = {
+    "steering remembers whether its previous refresh happened during stuck recovery":
+        "private bool cachedSteeringWasStuck;" in zombie,
+    "entering or leaving stuck recovery is detected as a steering-state change":
+        "bool currentlyStuck = Time.time < stuckUntil;" in zombie
+        and "bool stuckStateChanged = currentlyStuck != cachedSteeringWasStuck;" in zombie,
+    "a stuck-state transition forces a fresh obstacle and crowd steering calculation":
+        "cachedDirectionIsStale || stuckStateChanged)" in zombie
+        and "cachedSteeringWasStuck = currentlyStuck;" in zombie
+        and "AvoidObstacles(" in zombie,
+}
+failed_infected_stuck_steering_checks = [
+    name for name, passed in infected_stuck_steering_checks.items() if not passed
+]
+if failed_infected_stuck_steering_checks:
+    print("\\nINFECTED STUCK-STEERING VALIDATION FAILED:")
+    for name in failed_infected_stuck_steering_checks:
+        print(f"  - {name}")
+    sys.exit(1)
+print(f"Infected stuck-steering validation passed: {len(infected_stuck_steering_checks)} checks.")
