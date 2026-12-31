@@ -74,14 +74,19 @@ namespace LastDays
         public static bool TryCollectNearby()
         {
             WorldPickup pickup = Nearby;
+            GameBootstrap game = GameBootstrap.Instance;
             if (pickup == null || pickup.collected || !pickup.isActiveAndEnabled ||
-                !pickup.gameObject.activeInHierarchy || GameBootstrap.Instance == null ||
-                GameBootstrap.Instance.Player == null) return false;
-            if (Vector3.Distance(GameBootstrap.Instance.Player.transform.position, pickup.transform.position) > 3.2f)
+                !pickup.gameObject.activeInHierarchy || game == null ||
+                game.Player == null || game.PlayerStats == null) return false;
+            if (Vector3.Distance(game.Player.transform.position, pickup.transform.position) > 3.2f)
             {
                 Nearby = null;
                 return false;
             }
+
+            // Collect first. A full inventory or an invalid serialized pickup
+            // must leave the world object and its persistence flag untouched.
+            if (!game.Collect(pickup.Type)) return false;
 
             pickup.collected = true;
             if (!string.IsNullOrEmpty(pickup.persistenceKey))
@@ -90,7 +95,6 @@ namespace LastDays
                 PlayerPrefs.Save();
             }
             Nearby = null;
-            GameBootstrap.Instance.Collect(pickup.Type);
             Destroy(pickup.gameObject);
             return true;
         }
