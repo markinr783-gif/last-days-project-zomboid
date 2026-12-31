@@ -1166,6 +1166,10 @@ if failed_zombie_resume_checks:
 print(f"Infected Android resume validation passed: {len(zombie_resume_checks)} checks.")
 
 # Player camera and animation smoothing also use bounded deltas after Android resume.
+camera_method_start = player.index("private void UpdateCamera()")
+camera_method_end = player.index("private bool HasMeleeLineOfSight", camera_method_start)
+camera_method = player[camera_method_start:camera_method_end]
+
 player_visual_delta_checks = {
     "player attack cooldown uses bounded movement delta":
         "attackCooldown - movementDelta" in player,
@@ -1174,10 +1178,12 @@ player_visual_delta_checks = {
         and "animationPhase += animationDelta" in player,
     "player attack animation delta is capped":
         "attackAnimationTimer - animationDelta" in player,
-    "player camera smoothing delta is capped":
-        "float cameraDelta = Mathf.Clamp(Time.deltaTime, 0f, 0.05f);" in player
-        and "Mathf.Infinity, cameraDelta)" in player
-        and "-12f * cameraDelta" in player,
+    "both isometric and third-person camera smoothing use the capped delta":
+        "float cameraDelta = Mathf.Clamp(Time.deltaTime, 0f, 0.05f);" in camera_method
+        and camera_method.count("Mathf.Infinity, cameraDelta)") == 2
+        and camera_method.count("Mathf.Exp(-12f * cameraDelta)") == 2
+        and "Mathf.Infinity, Time.deltaTime)" not in camera_method
+        and "Mathf.Exp(-12f * Time.deltaTime)" not in camera_method,
 }
 failed_player_visual_delta_checks = [
     name for name, passed in player_visual_delta_checks.items() if not passed
