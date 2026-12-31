@@ -1691,6 +1691,37 @@ if failed_infected_damage_checks:
     sys.exit(1)
 print(f"Infected damage validation passed: {len(infected_damage_checks)} checks.")
 
+# Player movement must stop safely when Unity tears down the scene or controller.
+player_update_start = player_controller.index("private void Update()")
+player_update_end = player_controller.index("private void ", player_update_start + 30)
+player_update_method = player_controller[player_update_start:player_update_end]
+player_scene_guard_checks = {
+    "player caches and validates the bootstrap before use":
+        "GameBootstrap bootstrap = GameBootstrap.Instance;" in player_update_method
+        and "if (bootstrap == null || bootstrap.IsGameOver) return;" in player_update_method,
+    "player caches and validates an active character controller":
+        "CharacterController activeController = controller;" in player_update_method
+        and "activeController == null" in player_update_method
+        and "!activeController.gameObject.activeInHierarchy" in player_update_method,
+    "player uses the cached bootstrap for stats and noise":
+        "SurvivalStats stats = bootstrap.PlayerStats;" in player_update_method
+        and "bootstrap.EmitNoise(" in player_update_method
+        and "GameBootstrap.Instance.EmitNoise(" not in player_update_method,
+    "player movement uses the validated controller reference":
+        "activeController.isGrounded" in player_update_method
+        and "activeController.Move(" in player_update_method
+        and "controller.Move(" not in player_update_method,
+}
+failed_player_scene_guard_checks = [
+    name for name, passed in player_scene_guard_checks.items() if not passed
+]
+if failed_player_scene_guard_checks:
+    print("\\nPLAYER SCENE GUARD VALIDATION FAILED:")
+    for name in failed_player_scene_guard_checks:
+        print(f"  - {name}")
+    sys.exit(1)
+print(f"Player scene guard validation passed: {len(player_scene_guard_checks)} checks.")
+
 # Live survivor stats must be repaired to finite bounds before gameplay uses them.
 survival_stat_checks = {
     "live update sanitizes health hunger thirst and stamina":
