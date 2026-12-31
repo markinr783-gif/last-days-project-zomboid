@@ -1110,7 +1110,7 @@ namespace LastDays
             if (!IsFiniteSaveValue(p.x) || Mathf.Abs(p.x) > 180f ||
                 !IsFiniteSaveValue(p.y) || p.y < -2f || p.y > 20f ||
                 !IsFiniteSaveValue(p.z) || Mathf.Abs(p.z) > 180f ||
-                !IsFiniteSaveValue(yaw) ||
+                !IsFiniteSaveValue(yaw) || yaw < 0f || yaw > 360f ||
                 !IsFiniteSaveValue(PlayerStats.Health) || PlayerStats.Health <= 0f || PlayerStats.Health > 100f ||
                 !IsFiniteSaveValue(PlayerStats.Hunger) || PlayerStats.Hunger < 0f || PlayerStats.Hunger > 100f ||
                 !IsFiniteSaveValue(PlayerStats.Thirst) || PlayerStats.Thirst < 0f || PlayerStats.Thirst > 100f ||
@@ -1200,7 +1200,7 @@ namespace LastDays
                 IsFiniteSaveValue(x) && Mathf.Abs(x) <= 180f &&
                 IsFiniteSaveValue(y) && y >= -2f && y <= 20f &&
                 IsFiniteSaveValue(z) && Mathf.Abs(z) <= 180f &&
-                IsFiniteSaveValue(yaw) &&
+                IsFiniteSaveValue(yaw) && yaw >= 0f && yaw <= 360f &&
                 IsFiniteSaveValue(health) && health > 0f && health <= 100f &&
                 IsFiniteSaveValue(hunger) && hunger >= 0f && hunger <= 100f &&
                 IsFiniteSaveValue(thirst) && thirst >= 0f && thirst <= 100f &&
