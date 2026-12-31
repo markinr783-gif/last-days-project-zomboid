@@ -43,6 +43,7 @@ namespace LastDays
         // roughly 7-10 Hz while lightweight pose animation remains frame-based.
         private float nextSteeringUpdateAt;
         private Vector3 cachedSteeringDirection;
+        private bool cachedSteeringWasStuck;
         private float stuckUntil;
         private Vector3 lastProgressPosition;
         private bool canSeePlayer;
@@ -392,12 +393,16 @@ namespace LastDays
             // A cached detour is useful only while it still broadly points toward
             // the current goal. Refresh immediately if the target has moved around
             // a corner or the survivor has changed direction sharply.
+            bool currentlyStuck = Time.time < stuckUntil;
+            bool stuckStateChanged = currentlyStuck != cachedSteeringWasStuck;
             bool cachedDirectionIsStale = cachedSteeringDirection.sqrMagnitude > 0.0001f &&
                 Vector3.Dot(cachedSteeringDirection.normalized, normalizedDesired) < -0.15f;
             if (Time.time >= nextSteeringUpdateAt ||
-                cachedSteeringDirection.sqrMagnitude < 0.0001f || cachedDirectionIsStale)
+                cachedSteeringDirection.sqrMagnitude < 0.0001f ||
+                cachedDirectionIsStale || stuckStateChanged)
             {
                 nextSteeringUpdateAt = Time.time + Random.Range(0.10f, 0.16f);
+                cachedSteeringWasStuck = currentlyStuck;
                 cachedSteeringDirection = AvoidObstacles(
                     ApplyCrowdSeparation(normalizedDesired));
                 if (cachedSteeringDirection.sqrMagnitude > 0.0001f)
