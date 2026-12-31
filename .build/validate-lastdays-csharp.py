@@ -1650,3 +1650,24 @@ if failed_obstacle_buffer_checks:
     sys.exit(1)
 print(f"Infected obstacle buffer validation passed: {len(obstacle_buffer_checks)} checks.")
 
+# A multi-collider infected rig must contribute only one crowd-separation neighbour.
+crowd_dedup_checks = {
+    "crowd steering documents multi-collider deduplication":
+        "Count that neighbour once" in zombie,
+    "crowd steering checks earlier colliders for the same infected":
+        "for (int previousIndex = 0; previousIndex < i; previousIndex++)" in zombie
+        and "previous.GetComponentInParent<ZombieAI>() == other" in zombie,
+    "duplicate infected colliders are skipped before separation force is added":
+        zombie.index("if (alreadyCounted) continue;") < zombie.index("separation += away.normalized / Mathf.Max(0.25f, distanceSqr);"),
+}
+failed_crowd_dedup_checks = [
+    name for name, passed in crowd_dedup_checks.items() if not passed
+]
+if failed_crowd_dedup_checks:
+    print("\\nINFECTED CROWD DEDUPLICATION VALIDATION FAILED:")
+    for name in failed_crowd_dedup_checks:
+        print(f"  - {name}")
+    sys.exit(1)
+print(f"Infected crowd deduplication validation passed: {len(crowd_dedup_checks)} checks.")
+
+
