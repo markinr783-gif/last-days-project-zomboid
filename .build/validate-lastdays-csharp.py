@@ -50,6 +50,24 @@ if failed:
 
 print(f"C# syntax validation passed: {len(files)} source files parsed without errors.")
 
+# A mobile app can lose focus before Unity reports that it is paused. The game
+# must checkpoint on either lifecycle callback to protect recent progress.
+mobile_save_checks = {
+    "game saves on Android pause": "private void OnApplicationPause(bool paused)" in bootstrap
+        and "if (paused) SaveGame();" in bootstrap,
+    "game saves when Android loses application focus": "private void OnApplicationFocus(bool hasFocus)" in bootstrap
+        and "if (!hasFocus) SaveGame();" in bootstrap,
+}
+failed_mobile_save_checks = [
+    name for name, passed in mobile_save_checks.items() if not passed
+]
+if failed_mobile_save_checks:
+    print("\\nMOBILE CHECKPOINT VALIDATION FAILED:")
+    for name in failed_mobile_save_checks:
+        print(f"  - {name}")
+    sys.exit(1)
+print(f"Mobile checkpoint validation passed: {len(mobile_save_checks)} checks.")
+
 # Guard the chapter hand-off and searchable-object progression against regressions.
 bootstrap_path = SOURCE_ROOT / "GameBootstrap.cs"
 bootstrap = bootstrap_path.read_text(encoding="utf-8")
