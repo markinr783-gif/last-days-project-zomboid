@@ -31,7 +31,7 @@ namespace LastDays
         private Vector2 movementFingerOrigin;
         private Transform leftLegPivot, rightLegPivot, leftArmPivot, rightArmPivot;
         private float animationPhase;
-        private static readonly Collider[] attackHits = new Collider[16];
+        private static Collider[] attackHits = new Collider[16];
         public bool IsSprinting { get; private set; }
         public bool IsSneaking { get; private set; }
         public bool IsIsometric { get; private set; }
@@ -387,6 +387,22 @@ namespace LastDays
             return hitTransform == zombie.transform || hitTransform.IsChildOf(zombie.transform);
         }
 
+        private static int CollectAttackHits(Vector3 origin, float radius)
+        {
+            int count = Physics.OverlapSphereNonAlloc(origin, radius, attackHits,
+                Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+
+            // Dense crowds can exceed the initial mobile-friendly buffer. Grow it
+            // only when saturated, then reuse the larger array on later attacks.
+            while (count == attackHits.Length && attackHits.Length < 128)
+            {
+                System.Array.Resize(ref attackHits, attackHits.Length * 2);
+                count = Physics.OverlapSphereNonAlloc(origin, radius, attackHits,
+                    Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+            }
+            return count;
+        }
+
         public void Attack()
         {
             if (attackCooldown > 0f || GameBootstrap.Instance == null || GameBootstrap.Instance.IsGameOver) return;
@@ -401,7 +417,7 @@ namespace LastDays
             float minFacingDot = IsIsometric ? -0.2f : 0.15f;
             Vector3 origin = transform.position + Vector3.up * 0.95f +
                 transform.forward * (IsIsometric ? 0.35f : 0.85f);
-            int hitCount = Physics.OverlapSphereNonAlloc(origin, overlapRadius, attackHits);
+            int hitCount = CollectAttackHits(origin, overlapRadius);
             ZombieAI nearest = null;
             float nearestDistance = float.MaxValue;
             for (int i = 0; i < hitCount; i++)
@@ -417,7 +433,7 @@ namespace LastDays
                 if (!HasMeleeLineOfSight(zombie)) continue;
                 if (distance < nearestDistance) { nearestDistance = distance; nearest = zombie; }
             }
-            for (int i = 0; i < hitCount; i++) attackHits[i] = null;
+            for (int i = 0; i < attackHits.Length; i++) attackHits[i] = null;
             if (nearest != null) nearest.TakeDamage(35f);
         }
     }
