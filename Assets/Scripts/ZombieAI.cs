@@ -546,8 +546,11 @@ namespace LastDays
 
         public void TakeDamage(float amount)
         {
+            // Runtime damage can arrive from multiple colliders or scripted effects.
+            // Recover corrupted health and bound the incoming value before arithmetic.
+            health = SafeFiniteClamp(health, 0f, 500f, 70f);
             if (health <= 0f || amount <= 0f || float.IsNaN(amount) || float.IsInfinity(amount)) return;
-            health -= amount;
+            health = Mathf.Max(0f, health - Mathf.Clamp(amount, 0f, 500f));
             alertUntil = Time.time + 8f;
             if (GameBootstrap.Instance != null && GameBootstrap.Instance.Player != null)
             {
