@@ -27,6 +27,12 @@ namespace LastDays
 
         private void Update()
         {
+            // Keep every live stat finite and within its gameplay range. This
+            // also repairs invalid values introduced by damaged runtime state.
+            Health = ClampFinite(Health, 100f);
+            Hunger = ClampFinite(Hunger, 100f);
+            Thirst = ClampFinite(Thirst, 100f);
+            Stamina = ClampFinite(Stamina, 100f);
             if (Health <= 0f) return;
 
             // Prevent a long frame after Android resumes from consuming hours of
@@ -38,8 +44,9 @@ namespace LastDays
             if (Hunger <= 0f || Thirst <= 0f)
                 Health = Mathf.Max(0f, Health - 1.4f * delta);
 
-            bool isActuallySprinting = GameBootstrap.Instance != null &&
-                GameBootstrap.Instance.Player != null && GameBootstrap.Instance.Player.IsSprinting;
+            GameBootstrap game = GameBootstrap.Instance;
+            PlayerController player = game != null ? game.Player : null;
+            bool isActuallySprinting = player != null && player.IsSprinting;
             if (isActuallySprinting && Stamina > 0f)
             {
                 Stamina = Mathf.Max(0f, Stamina - 18f * delta);
@@ -121,10 +128,14 @@ namespace LastDays
 
         public void TakeDamage(float amount)
         {
+            Health = ClampFinite(Health, 100f);
             if (Health <= 0f || amount <= 0f || float.IsNaN(amount) || float.IsInfinity(amount)) return;
-            Health = Mathf.Max(0f, Health - amount);
+            // Bound external damage values before subtraction so malformed
+            // callers cannot overflow or bypass the intended damage range.
+            Health = Mathf.Max(0f, Health - Mathf.Clamp(amount, 0f, 500f));
         }
 
-        public bool CanSprint => Stamina > 1f;
+        public bool CanSprint => !float.IsNaN(Stamina) &&
+            !float.IsInfinity(Stamina) && Stamina > 1f;
     }
 }
