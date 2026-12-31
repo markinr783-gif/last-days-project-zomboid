@@ -1232,6 +1232,39 @@ if failed_zombie_resume_checks:
     sys.exit(1)
 print(f"Infected Android resume validation passed: {len(zombie_resume_checks)} checks.")
 
+# Every infected movement path must share one manually capped physics step.
+zombie_movement_checks = {
+    "infected AI no longer calls uncapped CharacterController.SimpleMove":
+        "controller.SimpleMove(" not in zombie,
+    "infected movement helper clamps its own frame delta":
+        "private void MoveInfected(Vector3 horizontalVelocity, float frameDelta)" in zombie
+        and "float delta = Mathf.Clamp(frameDelta, 0f, 0.05f);" in zombie,
+    "infected gravity and displacement use the capped delta":
+        "verticalVelocity += Physics.gravity.y * delta;" in zombie
+        and "controller.Move(movement * delta);" in zombie,
+    "infected pursuit and knockback use the shared movement helper":
+        "MoveInfected(knockbackVelocity, frameDelta);" in zombie
+        and "MoveInfected(direction * moveSpeed, frameDelta);" in zombie,
+    "infected idle and wandering use the shared movement helper":
+        "MoveInfected(Vector3.zero, frameDelta);" in zombie
+        and "MoveInfected(direction * 0.52f, frameDelta);" in zombie
+        and "private void Wander(float frameDelta)" in zombie
+        and "Wander(frameDelta);" in zombie,
+    "infected movement sanitizes vertical velocity":
+        "float.IsNaN(verticalVelocity)" in zombie
+        and "float.IsInfinity(verticalVelocity)" in zombie
+        and "Mathf.Clamp(verticalVelocity, -25f, 10f)" in zombie,
+}
+failed_zombie_movement_checks = [
+    name for name, passed in zombie_movement_checks.items() if not passed
+]
+if failed_zombie_movement_checks:
+    print("\\nINFECTED CAPPED MOVEMENT VALIDATION FAILED:")
+    for name in failed_zombie_movement_checks:
+        print(f"  - {name}")
+    sys.exit(1)
+print(f"Infected capped movement validation passed: {len(zombie_movement_checks)} checks.")
+
 # Player camera and animation smoothing also use bounded deltas after Android resume.
 camera_method_start = player.index("private void UpdateCamera()")
 camera_method_end = player.index("private bool HasMeleeLineOfSight", camera_method_start)
