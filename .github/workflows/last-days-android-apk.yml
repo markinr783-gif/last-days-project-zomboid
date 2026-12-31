@@ -37,6 +37,24 @@ jobs:
             fi
           done
           if [ "$missing" -ne 0 ]; then exit 1; fi
+          # GameCI reads UNITY_LICENSE as the raw XML contents of a Unity .ulf file.
+          # Reject binary, base64, or activation-request payloads before Docker is started.
+          python3 - <<'PY'
+          import os
+          import sys
+
+          license_text = os.environ.get("UNITY_LICENSE", "")
+          if not license_text.lstrip().startswith("<") or "</" not in license_text:
+              print("::error::UNITY_LICENSE must contain the raw text of the activated Unity .ulf license file (XML), not an .alf request or base64/binary data.")
+              sys.exit(1)
+          if any(ord(char) < 32 and char not in "\\r\\n\\t" for char in license_text):
+              print("::error::UNITY_LICENSE contains binary control characters; copy the plain-text .ulf contents into the secret.")
+              sys.exit(1)
+          if "<License" not in license_text and "<license" not in license_text:
+              print("::error::UNITY_LICENSE does not look like a Unity .ulf license document.")
+              sys.exit(1)
+          print("Unity license secret has a text/XML shape; its contents were not displayed.")
+          PY
 
       - name: Build Android APK with Unity
         uses: game-ci/unity-builder@v4
