@@ -112,6 +112,7 @@ namespace LastDays
         }
 
         private bool applicationPaused;
+        private bool applicationUnfocused;
         private int resumeGraceFrames;
 
         private void OnApplicationPause(bool paused)
@@ -122,13 +123,16 @@ namespace LastDays
 
         private void OnApplicationFocus(bool hasFocus)
         {
-            applicationPaused = !hasFocus;
+            applicationUnfocused = !hasFocus;
             if (hasFocus) resumeGraceFrames = 2;
         }
 
         private void Update()
         {
-            if (applicationPaused) return;
+            // Android can report pause and focus changes in either order. Keep
+            // both lifecycle signals so one callback cannot resume AI while the
+            // other still says the app is backgrounded.
+            if (applicationPaused || applicationUnfocused) return;
             if (resumeGraceFrames > 0)
             {
                 // Do not call SimpleMove here, even with zero velocity: it applies
