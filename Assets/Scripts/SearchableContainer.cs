@@ -91,24 +91,27 @@ namespace LastDays
                 return false;
             }
 
-            // Ordinary supply containers must remain searchable when the
-            // corresponding inventory stack is full. Mission objectives have
-            // their own progression path and do not consume inventory space.
-            if (string.IsNullOrEmpty(container.missionKey))
-            {
-                if (!game.Collect(container.loot)) return false;
-            }
-            else
-            {
-                game.CompleteCampObjective(container.missionKey);
-            }
+            // Check supply capacity before staging persistence. The world flag is
+            // then written before Collect/CompleteCampObjective flushes the save,
+            // so mission progress, inventory and container removal stay in sync.
+            bool isMissionObjective = !string.IsNullOrEmpty(container.missionKey);
+            if (!isMissionObjective && !game.CanCollect(container.loot)) return false;
 
             container.searched = true;
-            if (!string.IsNullOrEmpty(container.persistenceKey))
+            bool hasPersistenceKey = !string.IsNullOrEmpty(container.persistenceKey);
+            if (hasPersistenceKey) PlayerPrefs.SetInt(container.persistenceKey, 1);
+
+            bool completed = isMissionObjective
+                ? game.CompleteCampObjective(container.missionKey)
+                : game.Collect(container.loot);
+            if (!completed)
             {
-                PlayerPrefs.SetInt(container.persistenceKey, 1);
-                PlayerPrefs.Save();
+                container.searched = false;
+                if (hasPersistenceKey) PlayerPrefs.DeleteKey(container.persistenceKey);
+                Nearby = container;
+                return false;
             }
+
             Nearby = null;
             Destroy(container.gameObject);
             return true;
