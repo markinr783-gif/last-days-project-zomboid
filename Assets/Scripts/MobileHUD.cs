@@ -49,6 +49,19 @@ namespace LastDays
         private static readonly string[] HairColorNames = { "ТЁМНЫЙ", "РУСЫЙ", "РЫЖИЙ", "СЕДОЙ" };
         private static readonly string[] JacketColorNames = { "ОЛИВА", "СИНИЙ", "КОРИЧНЕВЫЙ", "СЕРЫЙ" };
         private static readonly string[] PantsColorNames = { "ТЁМНЫЕ", "ПЕСОЧНЫЕ", "СЕРЫЕ" };
+        private static readonly Color[] SkinPreviewColors = {
+            new Color(0.78f, 0.62f, 0.50f), new Color(0.56f, 0.43f, 0.34f),
+            new Color(0.35f, 0.25f, 0.20f), new Color(0.48f, 0.43f, 0.32f)
+        };
+        private static readonly Color[] HairPreviewColors = {
+            new Color(0.10f, 0.08f, 0.07f), new Color(0.39f, 0.27f, 0.16f),
+            new Color(0.49f, 0.22f, 0.10f), new Color(0.53f, 0.53f, 0.48f)
+        };
+        private static readonly Color[] JacketPreviewColors = {
+            new Color(0.28f, 0.34f, 0.20f), new Color(0.15f, 0.25f, 0.34f),
+            new Color(0.36f, 0.22f, 0.15f), new Color(0.35f, 0.37f, 0.35f)
+        };
+        private static Texture2D portraitMaskTexture;
         private Transform canvasRoot;
 
         public static Vector2 ConsumeLookDelta()
@@ -377,85 +390,137 @@ namespace LastDays
         private void DrawCharacterEditor()
         {
             float scale = Mathf.Clamp(Screen.height / 900f, 0.55f, 1.1f);
-            float width = Mathf.Min(Screen.width * 0.91f, 920f * scale);
-            float height = Mathf.Min(Screen.height * 0.89f, 740f * scale);
-            Rect panel = new Rect((Screen.width - width) * 0.5f, (Screen.height - height) * 0.5f, width, height);
-            GUI.color = new Color(0.018f, 0.027f, 0.029f, 0.95f);
+            float width = Mathf.Min(Screen.width * 0.95f, 960f * scale);
+            float height = Mathf.Min(Screen.height * 0.92f, 760f * scale);
+            Rect panel = new Rect((Screen.width - width) * 0.5f,
+                (Screen.height - height) * 0.5f, width, height);
+
+            GUI.color = new Color(0f, 0f, 0f, 0.46f);
+            GUI.DrawTexture(new Rect(panel.x + 8f * scale, panel.y + 10f * scale,
+                panel.width, panel.height), Texture2D.whiteTexture);
+            GUI.color = new Color(0.018f, 0.028f, 0.029f, 0.97f);
             GUI.DrawTexture(panel, Texture2D.whiteTexture);
+            GUI.color = new Color(0.78f, 0.34f, 0.17f, 1f);
+            GUI.DrawTexture(new Rect(panel.x, panel.y, 5f * scale, panel.height), Texture2D.whiteTexture);
+            GUI.color = new Color(0.20f, 0.24f, 0.22f, 0.9f);
+            GUI.DrawTexture(new Rect(panel.x + 24f * scale, panel.y + 67f * scale,
+                width - 48f * scale, Mathf.Max(1f, 1f * scale)), Texture2D.whiteTexture);
             GUI.color = Color.white;
 
             GUIStyle heading = new GUIStyle(GUI.skin.label)
             {
-                fontSize = Mathf.Clamp(Mathf.RoundToInt(32f * scale), 20, 36),
+                fontSize = Mathf.Clamp(Mathf.RoundToInt(34f * scale), 19, 38),
                 fontStyle = FontStyle.Bold,
                 alignment = TextAnchor.MiddleLeft
             };
-            heading.normal.textColor = Color.white;
-            GUIStyle label = new GUIStyle(GUI.skin.label)
+            heading.normal.textColor = new Color(0.97f, 0.96f, 0.91f);
+            GUIStyle subtitle = new GUIStyle(GUI.skin.label)
             {
-                fontSize = Mathf.Clamp(Mathf.RoundToInt(18f * scale), 13, 21),
+                fontSize = Mathf.Clamp(Mathf.RoundToInt(15f * scale), 10, 17),
                 alignment = TextAnchor.MiddleLeft
             };
-            label.normal.textColor = new Color(0.84f, 0.87f, 0.82f);
+            subtitle.normal.textColor = new Color(0.66f, 0.72f, 0.68f);
+            GUIStyle label = new GUIStyle(GUI.skin.label)
+            {
+                fontSize = Mathf.Clamp(Mathf.RoundToInt(16f * scale), 10, 18),
+                alignment = TextAnchor.MiddleLeft
+            };
+            label.normal.textColor = new Color(0.82f, 0.87f, 0.83f);
             GUIStyle field = new GUIStyle(GUI.skin.textField)
             {
-                fontSize = Mathf.Clamp(Mathf.RoundToInt(20f * scale), 14, 22)
+                fontSize = Mathf.Clamp(Mathf.RoundToInt(19f * scale), 13, 21),
+                padding = new RectOffset(10, 8, 4, 4)
             };
             GUIStyle action = new GUIStyle(GUI.skin.button)
             {
-                fontSize = Mathf.Clamp(Mathf.RoundToInt(18f * scale), 13, 20),
+                fontSize = Mathf.Clamp(Mathf.RoundToInt(16f * scale), 11, 18),
                 fontStyle = FontStyle.Bold
             };
 
-            GUI.Label(new Rect(panel.x + 28f * scale, panel.y + 22f * scale,
-                width - 56f * scale, 48f * scale), "СОЗДАНИЕ ВЫЖИВШЕГО", heading);
-            GUI.Label(new Rect(panel.x + 30f * scale, panel.y + 82f * scale,
-                width * 0.52f, 28f * scale), "ИМЯ ПЕРСОНАЖА", label);
+            GUI.Label(new Rect(panel.x + 28f * scale, panel.y + 15f * scale,
+                width - 56f * scale, 43f * scale), "СОЗДАНИЕ ВЫЖИВШЕГО", heading);
+            GUI.Label(new Rect(panel.x + 30f * scale, panel.y + 48f * scale,
+                width - 60f * scale, 22f * scale),
+                "ВЫБЕРИ ВНЕШНОСТЬ И ПОДГОТОВЬСЯ К ПЕРВОМУ ДНЮ", subtitle);
+
+            float leftX = panel.x + 30f * scale;
+            float leftWidth = width * 0.59f;
+            GUI.Label(new Rect(leftX, panel.y + 78f * scale,
+                leftWidth, 22f * scale), "ИМЯ ВЫЖИВШЕГО", label);
             GUI.SetNextControlName("LastDaysSurvivorName");
-            survivorName = GUI.TextField(new Rect(panel.x + 30f * scale, panel.y + 113f * scale,
-                width * 0.53f, 43f * scale), survivorName, 22, field);
+            survivorName = GUI.TextField(new Rect(leftX, panel.y + 101f * scale,
+                leftWidth - 8f * scale, 38f * scale), survivorName ?? "", 22, field);
 
-            float rowX = panel.x + 30f * scale;
-            float rowWidth = width * 0.57f;
-            float rowHeight = 48f * scale;
-            float rowGap = 9f * scale;
-            float rowY = panel.y + 178f * scale;
-            skinToneIndex = DrawChoiceRow(new Rect(rowX, rowY, rowWidth, rowHeight), "ЦВЕТ КОЖИ", SkinToneNames, skinToneIndex, scale, label, action);
+            float rowHeight = Mathf.Clamp(42f * scale, 25f, 42f);
+            float rowGap = 6f * scale;
+            float rowY = panel.y + 153f * scale;
+            skinToneIndex = DrawChoiceRow(new Rect(leftX, rowY, leftWidth, rowHeight),
+                "ЦВЕТ КОЖИ", SkinToneNames, skinToneIndex, scale, label, action);
             rowY += rowHeight + rowGap;
-            hairStyleIndex = DrawChoiceRow(new Rect(rowX, rowY, rowWidth, rowHeight), "ПРИЧЁСКА", HairStyleNames, hairStyleIndex, scale, label, action);
+            hairStyleIndex = DrawChoiceRow(new Rect(leftX, rowY, leftWidth, rowHeight),
+                "ПРИЧЁСКА", HairStyleNames, hairStyleIndex, scale, label, action);
             rowY += rowHeight + rowGap;
-            hairColorIndex = DrawChoiceRow(new Rect(rowX, rowY, rowWidth, rowHeight), "ЦВЕТ ВОЛОС", HairColorNames, hairColorIndex, scale, label, action);
+            hairColorIndex = DrawChoiceRow(new Rect(leftX, rowY, leftWidth, rowHeight),
+                "ЦВЕТ ВОЛОС", HairColorNames, hairColorIndex, scale, label, action);
             rowY += rowHeight + rowGap;
-            jacketColorIndex = DrawChoiceRow(new Rect(rowX, rowY, rowWidth, rowHeight), "КУРТКА", JacketColorNames, jacketColorIndex, scale, label, action);
+            jacketColorIndex = DrawChoiceRow(new Rect(leftX, rowY, leftWidth, rowHeight),
+                "КУРТКА", JacketColorNames, jacketColorIndex, scale, label, action);
             rowY += rowHeight + rowGap;
-            pantsColorIndex = DrawChoiceRow(new Rect(rowX, rowY, rowWidth, rowHeight), "БРЮКИ", PantsColorNames, pantsColorIndex, scale, label, action);
+            pantsColorIndex = DrawChoiceRow(new Rect(leftX, rowY, leftWidth, rowHeight),
+                "БРЮКИ", PantsColorNames, pantsColorIndex, scale, label, action);
 
-            DrawCharacterPreview(new Rect(panel.x + width * 0.67f, panel.y + height * 0.22f,
-                width * 0.27f, height * 0.56f), scale, label);
-            GUI.Label(new Rect(panel.x + 30f * scale, panel.y + height - 93f * scale,
-                width - 60f * scale, 26f * scale), "Внешность сохранится и будет применена к игровому персонажу.", label);
+            float separatorX = panel.x + width * 0.64f;
+            GUI.color = new Color(0.24f, 0.29f, 0.27f, 0.95f);
+            GUI.DrawTexture(new Rect(separatorX, panel.y + 86f * scale,
+                Mathf.Max(1f, scale), height * 0.62f), Texture2D.whiteTexture);
+            GUI.color = Color.white;
+
+            float previewX = panel.x + width * 0.68f;
+            float previewWidth = width * 0.27f;
+            float previewY = panel.y + 88f * scale;
+            float previewHeight = height * 0.57f;
+            DrawCharacterPreview(new Rect(previewX, previewY, previewWidth, previewHeight),
+                scale, label);
+
+            Rect randomRect = new Rect(previewX, previewY + previewHeight + 8f * scale,
+                previewWidth, Mathf.Max(30f, 38f * scale));
+            GUI.color = new Color(0.16f, 0.22f, 0.20f, 1f);
+            GUI.DrawTexture(randomRect, Texture2D.whiteTexture);
+            GUI.color = Color.white;
+            if (GUI.Button(randomRect, "СЛУЧАЙНЫЙ ОБРАЗ", action))
+                RandomizeAppearance();
+
+            GUI.Label(new Rect(panel.x + 30f * scale, panel.y + height - 88f * scale,
+                width - 60f * scale, 21f * scale),
+                "ВНЕШНОСТЬ СОХРАНИТСЯ И БУДЕТ ПРИМЕНЕНА В ИГРЕ", subtitle);
             if (!string.IsNullOrEmpty(startFailureMessage))
             {
                 GUIStyle errorStyle = new GUIStyle(label);
-                errorStyle.fontSize = Mathf.Clamp(Mathf.RoundToInt(14f * scale), 10, 16);
+                errorStyle.fontSize = Mathf.Clamp(Mathf.RoundToInt(13f * scale), 9, 15);
                 errorStyle.normal.textColor = new Color(1f, 0.48f, 0.36f, 1f);
                 errorStyle.wordWrap = true;
-                // The startup subsystem and exception can span two lines on phones.
-                GUI.Label(new Rect(panel.x + 30f * scale, panel.y + height - 150f * scale,
-                    width - 60f * scale, 48f * scale), startFailureMessage, errorStyle);
+                GUI.Label(new Rect(panel.x + 30f * scale, panel.y + height - 123f * scale,
+                    width - 60f * scale, 38f * scale), startFailureMessage, errorStyle);
             }
 
-            float backWidth = width * 0.26f;
+            float buttonY = panel.y + height - 52f * scale;
+            float buttonHeight = Mathf.Max(31f, 40f * scale);
+            float backWidth = width * 0.25f;
             float startWidth = width * 0.37f;
-            float buttonY = panel.y + height - 58f * scale;
-            if (GUI.Button(new Rect(panel.x + 28f * scale, buttonY, backWidth, 42f * scale), "НАЗАД", action))
+            if (GUI.Button(new Rect(panel.x + 28f * scale, buttonY,
+                backWidth, buttonHeight), "НАЗАД", action))
             {
                 startFailureMessage = "";
                 characterEditorVisible = false;
                 return;
             }
-            if (GUI.Button(new Rect(panel.x + width - startWidth - 28f * scale, buttonY,
-                startWidth, 42f * scale), "НАЧАТЬ ВЫЖИВАНИЕ", action))
+
+            Rect startRect = new Rect(panel.x + width - startWidth - 28f * scale,
+                buttonY, startWidth, buttonHeight);
+            GUI.color = new Color(0.31f, 0.23f, 0.16f, 1f);
+            GUI.DrawTexture(startRect, Texture2D.whiteTexture);
+            GUI.color = Color.white;
+            if (GUI.Button(startRect, startInProgress ? "ПОДГОТОВКА..." : "НАЧАТЬ ВЫЖИВАНИЕ", action))
             {
                 SaveCharacterProfile();
                 StartGame(false);
@@ -463,90 +528,153 @@ namespace LastDays
             }
         }
 
-        private int DrawChoiceRow(Rect area, string caption, string[] options, int selected, float scale, GUIStyle label, GUIStyle button)
+        private void RandomizeAppearance()
         {
-            GUI.Label(new Rect(area.x, area.y, area.width * 0.38f, area.height), caption, label);
-            float arrowWidth = Mathf.Max(32f, 42f * scale);
-            Rect left = new Rect(area.x + area.width * 0.39f, area.y + 2f * scale, arrowWidth, area.height - 4f * scale);
-            Rect right = new Rect(area.x + area.width - arrowWidth, left.y, arrowWidth, left.height);
+            skinToneIndex = Random.Range(0, SkinToneNames.Length);
+            hairStyleIndex = Random.Range(0, HairStyleNames.Length);
+            hairColorIndex = Random.Range(0, HairColorNames.Length);
+            jacketColorIndex = Random.Range(0, JacketColorNames.Length);
+            pantsColorIndex = Random.Range(0, PantsColorNames.Length);
+        }
+
+        private int DrawChoiceRow(Rect area, string caption, string[] options, int selected,
+            float scale, GUIStyle label, GUIStyle button)
+        {
+            if (options == null || options.Length == 0) return 0;
+            selected = Mathf.Clamp(selected, 0, options.Length - 1);
+
+            GUI.color = new Color(0.07f, 0.10f, 0.10f, 0.86f);
+            GUI.DrawTexture(area, Texture2D.whiteTexture);
+            GUI.color = Color.white;
+
+            float labelWidth = area.width * 0.38f;
+            GUI.Label(new Rect(area.x + 7f * scale, area.y, labelWidth, area.height), caption, label);
+            float arrowWidth = Mathf.Max(28f, 38f * scale);
+            Rect left = new Rect(area.x + labelWidth + 3f * scale, area.y + 2f * scale,
+                arrowWidth, area.height - 4f * scale);
+            Rect right = new Rect(area.x + area.width - arrowWidth - 3f * scale,
+                left.y, arrowWidth, left.height);
             float valueX = left.xMax + 5f * scale;
-            float valueWidth = Mathf.Max(55f, right.x - valueX - 5f * scale);
-            if (GUI.Button(left, "‹", button)) selected = (selected - 1 + options.Length) % options.Length;
+            float valueWidth = Mathf.Max(35f, right.x - valueX - 4f * scale);
+            if (GUI.Button(left, "‹", button))
+                selected = (selected - 1 + options.Length) % options.Length;
             GUI.Label(new Rect(valueX, area.y, valueWidth, area.height), options[selected], label);
-            if (GUI.Button(right, "›", button)) selected = (selected + 1) % options.Length;
+            if (GUI.Button(right, "›", button))
+                selected = (selected + 1) % options.Length;
             return selected;
+        }
+
+        private static Texture2D GetPortraitMaskTexture()
+        {
+            if (portraitMaskTexture != null) return portraitMaskTexture;
+            const int size = 64;
+            portraitMaskTexture = new Texture2D(size, size, TextureFormat.RGBA32, false);
+            portraitMaskTexture.name = "LastDays Portrait Shape";
+            portraitMaskTexture.hideFlags = HideFlags.HideAndDontSave;
+            portraitMaskTexture.wrapMode = TextureWrapMode.Clamp;
+            portraitMaskTexture.filterMode = FilterMode.Bilinear;
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    float dx = ((x + 0.5f) / size) * 2f - 1f;
+                    float dy = ((y + 0.5f) / size) * 2f - 1f;
+                    float distance = Mathf.Sqrt(dx * dx + dy * dy);
+                    float alpha = 1f - Mathf.SmoothStep(0.91f, 1f, distance);
+                    portraitMaskTexture.SetPixel(x, y, new Color(1f, 1f, 1f, alpha));
+                }
+            }
+            portraitMaskTexture.Apply(false, true);
+            return portraitMaskTexture;
+        }
+
+        private static void DrawPortraitShape(Rect area, Color tint)
+        {
+            Texture2D mask = GetPortraitMaskTexture();
+            GUI.color = tint;
+            GUI.DrawTexture(area, mask, ScaleMode.StretchToFill, true);
         }
 
         private void DrawCharacterPreview(Rect area, float scale, GUIStyle label)
         {
-            // Portrait-style survivor icon: a compact, readable avatar instead of
-            // the old blocky full-body placeholder.
-            GUI.color = new Color(0.035f, 0.052f, 0.052f, 1f);
+            int skinIndex = Mathf.Clamp(skinToneIndex, 0, SkinPreviewColors.Length - 1);
+            int hairIndex = Mathf.Clamp(hairColorIndex, 0, HairPreviewColors.Length - 1);
+            int jacketIndex = Mathf.Clamp(jacketColorIndex, 0, JacketPreviewColors.Length - 1);
+
+            GUI.color = new Color(0.025f, 0.045f, 0.045f, 1f);
             GUI.DrawTexture(area, Texture2D.whiteTexture);
-            GUI.color = new Color(0.16f, 0.20f, 0.18f, 1f);
-            GUI.DrawTexture(new Rect(area.x + 7f * scale, area.y + 38f * scale,
-                area.width - 14f * scale, area.height - 46f * scale), Texture2D.whiteTexture);
+            GUI.color = new Color(0.11f, 0.17f, 0.16f, 1f);
+            GUI.DrawTexture(new Rect(area.x + 5f * scale, area.y + 5f * scale,
+                area.width - 10f * scale, area.height - 10f * scale), Texture2D.whiteTexture);
+
+            // Soft halo and shoulders turn the portrait into a shaped survivor bust.
+            DrawPortraitShape(new Rect(area.center.x - area.width * 0.43f,
+                area.y + area.height * 0.22f, area.width * 0.86f, area.height * 0.78f),
+                new Color(0.25f, 0.31f, 0.27f, 0.62f));
+            DrawPortraitShape(new Rect(area.center.x - area.width * 0.57f,
+                area.y + area.height * 0.70f, area.width * 1.14f, area.height * 0.52f),
+                JacketPreviewColors[jacketIndex]);
 
             float cx = area.center.x;
-            float headY = area.y + area.height * 0.39f;
-            float headW = Mathf.Min(area.width * 0.43f, 112f * scale);
-            float headH = headW * 1.18f;
-            Color[] skin = {
-                new Color(0.78f, 0.62f, 0.50f), new Color(0.56f, 0.43f, 0.34f),
-                new Color(0.35f, 0.25f, 0.20f), new Color(0.48f, 0.43f, 0.32f)
-            };
-            Color[] hair = {
-                new Color(0.10f, 0.08f, 0.07f), new Color(0.39f, 0.27f, 0.16f),
-                new Color(0.49f, 0.22f, 0.10f), new Color(0.53f, 0.53f, 0.48f)
-            };
-            Color[] jackets = {
-                new Color(0.28f, 0.34f, 0.20f), new Color(0.15f, 0.25f, 0.34f),
-                new Color(0.36f, 0.22f, 0.15f), new Color(0.35f, 0.37f, 0.35f)
-            };
+            float headWidth = Mathf.Min(area.width * 0.48f, 116f * scale);
+            float headHeight = headWidth * 1.12f;
+            float headY = area.y + area.height * 0.31f;
 
-            // Shoulders and jacket collar.
-            GUI.color = jackets[jacketColorIndex];
-            GUI.DrawTexture(new Rect(cx - headW * 0.92f, headY + headH * 0.88f,
-                headW * 1.84f, area.yMax - (headY + headH * 0.88f) - 12f * scale), Texture2D.whiteTexture);
-            GUI.color = new Color(0.09f, 0.12f, 0.11f, 1f);
-            GUI.DrawTexture(new Rect(cx - headW * 0.34f, headY + headH * 0.88f,
-                headW * 0.68f, 12f * scale), Texture2D.whiteTexture);
+            // Collar, neck and ears are separate shapes so the face reads clearly at phone scale.
+            GUI.color = new Color(0.08f, 0.11f, 0.10f, 1f);
+            GUI.DrawTexture(new Rect(cx - headWidth * 0.33f, headY + headHeight * 0.78f,
+                headWidth * 0.66f, headHeight * 0.36f), Texture2D.whiteTexture);
+            DrawPortraitShape(new Rect(cx - headWidth * 0.57f, headY + headHeight * 0.38f,
+                headWidth * 0.20f, headHeight * 0.29f), SkinPreviewColors[skinIndex] * 0.86f);
+            DrawPortraitShape(new Rect(cx + headWidth * 0.37f, headY + headHeight * 0.38f,
+                headWidth * 0.20f, headHeight * 0.29f), SkinPreviewColors[skinIndex] * 0.86f);
+            DrawPortraitShape(new Rect(cx - headWidth * 0.48f, headY,
+                headWidth * 0.96f, headHeight), SkinPreviewColors[skinIndex]);
 
-            // Neck and face.
-            GUI.color = skin[skinToneIndex];
-            GUI.DrawTexture(new Rect(cx - headW * 0.19f, headY + headH * 0.69f,
-                headW * 0.38f, headH * 0.32f), Texture2D.whiteTexture);
-            GUI.DrawTexture(new Rect(cx - headW * 0.5f, headY,
-                headW, headH), Texture2D.whiteTexture);
-
-            // Hair silhouette and fringe.
-            GUI.color = hair[hairColorIndex];
-            GUI.DrawTexture(new Rect(cx - headW * 0.53f, headY - 5f * scale,
-                headW * 1.06f, headH * 0.31f), Texture2D.whiteTexture);
-            GUI.DrawTexture(new Rect(cx - headW * 0.53f, headY + headH * 0.12f,
-                headW * 0.16f, headH * 0.48f), Texture2D.whiteTexture);
-            GUI.DrawTexture(new Rect(cx + headW * 0.37f, headY + headH * 0.12f,
-                headW * 0.16f, headH * 0.48f), Texture2D.whiteTexture);
+            // Hair cap and side locks change shape with the selected hairstyle.
             if (hairStyleIndex == 1)
-                GUI.DrawTexture(new Rect(cx - headW * 0.52f, headY + headH * 0.43f,
-                    headW * 0.18f, headH * 0.53f), Texture2D.whiteTexture);
-            else if (hairStyleIndex == 2)
-                GUI.DrawTexture(new Rect(cx - headW * 0.58f, headY - 13f * scale,
-                    headW * 1.16f, 13f * scale), Texture2D.whiteTexture);
+            {
+                DrawPortraitShape(new Rect(cx - headWidth * 0.54f, headY + headHeight * 0.18f,
+                    headWidth * 0.22f, headHeight * 0.86f), HairPreviewColors[hairIndex]);
+                DrawPortraitShape(new Rect(cx + headWidth * 0.32f, headY + headHeight * 0.18f,
+                    headWidth * 0.22f, headHeight * 0.86f), HairPreviewColors[hairIndex]);
+            }
+            DrawPortraitShape(new Rect(cx - headWidth * 0.53f, headY - 5f * scale,
+                headWidth * 1.06f, headHeight * (hairStyleIndex == 2 ? 0.24f : 0.34f)),
+                HairPreviewColors[hairIndex]);
+            if (hairStyleIndex == 2)
+            {
+                GUI.color = new Color(0.17f, 0.20f, 0.18f, 1f);
+                GUI.DrawTexture(new Rect(cx - headWidth * 0.61f, headY + headHeight * 0.10f,
+                    headWidth * 1.22f, headHeight * 0.10f), Texture2D.whiteTexture);
+            }
+            else
+            {
+                GUI.color = HairPreviewColors[hairIndex];
+                GUI.DrawTexture(new Rect(cx - headWidth * 0.43f, headY + headHeight * 0.24f,
+                    headWidth * 0.86f, headHeight * 0.13f), Texture2D.whiteTexture);
+            }
 
-            // Eyes and a subtle mouth mark make the avatar read as a face.
-            GUI.color = new Color(0.10f, 0.09f, 0.08f, 1f);
-            float eyeY = headY + headH * 0.48f;
-            GUI.DrawTexture(new Rect(cx - headW * 0.27f, eyeY, 5f * scale, 3f * scale), Texture2D.whiteTexture);
-            GUI.DrawTexture(new Rect(cx + headW * 0.20f, eyeY, 5f * scale, 3f * scale), Texture2D.whiteTexture);
-            GUI.DrawTexture(new Rect(cx - 5f * scale, headY + headH * 0.72f,
-                10f * scale, 2f * scale), Texture2D.whiteTexture);
+            // Brows, eyes and mouth add a little expression to the portrait.
+            float eyeY = headY + headHeight * 0.49f;
+            GUI.color = new Color(0.15f, 0.12f, 0.10f, 1f);
+            GUI.DrawTexture(new Rect(cx - headWidth * 0.25f, eyeY - 3f * scale,
+                headWidth * 0.17f, 2.5f * scale), Texture2D.whiteTexture);
+            GUI.DrawTexture(new Rect(cx + headWidth * 0.08f, eyeY - 3f * scale,
+                headWidth * 0.17f, 2.5f * scale), Texture2D.whiteTexture);
+            DrawPortraitShape(new Rect(cx - headWidth * 0.25f, eyeY,
+                headWidth * 0.12f, 6f * scale), new Color(0.92f, 0.83f, 0.72f, 1f));
+            DrawPortraitShape(new Rect(cx + headWidth * 0.13f, eyeY,
+                headWidth * 0.12f, 6f * scale), new Color(0.92f, 0.83f, 0.72f, 1f));
+            GUI.color = new Color(0.28f, 0.17f, 0.13f, 1f);
+            GUI.DrawTexture(new Rect(cx - headWidth * 0.08f, headY + headHeight * 0.78f,
+                headWidth * 0.16f, 2f * scale), Texture2D.whiteTexture);
 
             GUI.color = Color.white;
             GUI.Label(new Rect(area.x + 8f * scale, area.y + 8f * scale,
-                area.width - 16f * scale, 28f * scale), "ПОРТРЕТ ВЫЖИВШЕГО", label);
-            GUI.Label(new Rect(area.x + 8f * scale, area.yMax - 29f * scale,
-                area.width - 16f * scale, 22f * scale), survivorName, label);
+                area.width - 16f * scale, 24f * scale), "ПОРТРЕТ ВЫЖИВШЕГО", label);
+            GUI.Label(new Rect(area.x + 8f * scale, area.yMax - 28f * scale,
+                area.width - 16f * scale, 20f * scale), survivorName ?? "Алекс Морозов", label);
         }
 
         private void LoadCharacterProfile()
@@ -561,7 +689,15 @@ namespace LastDays
 
         private void SaveCharacterProfile()
         {
-            survivorName = string.IsNullOrWhiteSpace(survivorName) ? "Алекс Морозов" : survivorName.Trim();
+            string safeName = string.IsNullOrWhiteSpace(survivorName)
+                ? "Алекс Морозов" : survivorName.Trim();
+            if (safeName.Length > 22) safeName = safeName.Substring(0, 22);
+            survivorName = safeName;
+            skinToneIndex = Mathf.Clamp(skinToneIndex, 0, SkinToneNames.Length - 1);
+            hairStyleIndex = Mathf.Clamp(hairStyleIndex, 0, HairStyleNames.Length - 1);
+            hairColorIndex = Mathf.Clamp(hairColorIndex, 0, HairColorNames.Length - 1);
+            jacketColorIndex = Mathf.Clamp(jacketColorIndex, 0, JacketColorNames.Length - 1);
+            pantsColorIndex = Mathf.Clamp(pantsColorIndex, 0, PantsColorNames.Length - 1);
             PlayerPrefs.SetString("LastDays.CharacterName", survivorName);
             PlayerPrefs.SetInt("LastDays.SkinTone", skinToneIndex);
             PlayerPrefs.SetInt("LastDays.HairStyle", hairStyleIndex);
@@ -594,7 +730,7 @@ namespace LastDays
             {
                 GUI.color = Color.white;
                 GUI.DrawTexture(fullScreen, menuBackground, ScaleMode.ScaleAndCrop, true);
-                GUI.color = new Color(0.015f, 0.02f, 0.025f, 0.22f);
+                GUI.color = new Color(0.012f, 0.019f, 0.024f, 0.16f);
                 GUI.DrawTexture(fullScreen, Texture2D.whiteTexture);
             }
             else
@@ -602,31 +738,33 @@ namespace LastDays
                 GUI.color = new Color(0.018f, 0.028f, 0.035f, 1f);
                 GUI.DrawTexture(fullScreen, Texture2D.whiteTexture);
                 GUI.color = new Color(0.12f, 0.17f, 0.17f, 0.55f);
-                GUI.DrawTexture(new Rect(0, Screen.height * 0.52f, Screen.width, Screen.height * 0.48f), Texture2D.whiteTexture);
+                GUI.DrawTexture(new Rect(0, Screen.height * 0.52f,
+                    Screen.width, Screen.height * 0.48f), Texture2D.whiteTexture);
             }
-            // Cinematic atmosphere: warm sunset haze, a layered dusk gradient,
-            // and edge falloff keep the menu artwork readable without hiding it.
-            float horizonY = Screen.height * 0.61f;
-            GUI.color = new Color(0.82f, 0.34f, 0.16f, 0.075f);
-            GUI.DrawTexture(new Rect(0f, horizonY - Screen.height * 0.07f,
-                Screen.width, Screen.height * 0.14f), Texture2D.whiteTexture);
 
-            const int duskBands = 12;
+            // Retain the sunset glow while adding a restrained cinematic grade:
+            // a soft horizon haze, lower-frame vignette and dark side falloff.
+            float horizonY = Screen.height * 0.56f;
+            GUI.color = new Color(0.91f, 0.39f, 0.18f, 0.10f);
+            GUI.DrawTexture(new Rect(0f, horizonY - Screen.height * 0.055f,
+                Screen.width, Screen.height * 0.11f), Texture2D.whiteTexture);
+
+            const int duskBands = 10;
             for (int i = 0; i < duskBands; i++)
             {
                 float t = (i + 1f) / duskBands;
                 float bandHeight = Screen.height / (float)duskBands + 1f;
-                GUI.color = new Color(0.008f, 0.014f, 0.018f, 0.018f + t * 0.17f);
+                GUI.color = new Color(0.006f, 0.012f, 0.018f, 0.012f + t * 0.13f);
                 GUI.DrawTexture(new Rect(0f, Screen.height - (i + 1) * bandHeight,
                     Screen.width, bandHeight), Texture2D.whiteTexture);
             }
 
-            GUI.color = new Color(0.01f, 0.018f, 0.024f, 0.28f);
-            GUI.DrawTexture(new Rect(0f, 0f, Screen.width * 0.12f, Screen.height), Texture2D.whiteTexture);
-            GUI.DrawTexture(new Rect(Screen.width * 0.88f, 0f,
-                Screen.width * 0.12f, Screen.height), Texture2D.whiteTexture);
-            GUI.color = new Color(0f, 0f, 0f, 0.34f);
-            GUI.DrawTexture(new Rect(0f, 0f, Screen.width * 0.62f, Screen.height), Texture2D.whiteTexture);
+            GUI.color = new Color(0.008f, 0.014f, 0.019f, 0.30f);
+            GUI.DrawTexture(new Rect(0f, 0f, Screen.width * 0.08f, Screen.height), Texture2D.whiteTexture);
+            GUI.DrawTexture(new Rect(Screen.width * 0.92f, 0f,
+                Screen.width * 0.08f, Screen.height), Texture2D.whiteTexture);
+            GUI.color = new Color(0f, 0f, 0f, 0.22f);
+            GUI.DrawTexture(new Rect(0f, 0f, Screen.width * 0.50f, Screen.height), Texture2D.whiteTexture);
             GUI.color = Color.white;
         }
 
