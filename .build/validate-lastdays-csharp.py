@@ -62,10 +62,12 @@ character_editor = mobile_hud[editor_start:editor_end]
 mobile_error_display_checks = {
     "startup error text wraps on narrow screens":
         "errorStyle.wordWrap = true;" in character_editor,
-    "startup error uses a taller two-line display area":
-        "height - 150f * scale" in character_editor and "48f * scale" in character_editor,
-    "startup error font scales down for mobile":
-        "Mathf.RoundToInt(14f * scale)" in character_editor,
+    "startup error has room for two wrapped lines on phone screens":
+        "height - 123f * scale" in character_editor and "38f * scale" in character_editor
+        and "errorStyle.wordWrap = true;" in character_editor,
+    "startup error font scales down with bounded mobile sizes":
+        "Mathf.RoundToInt(13f * scale)" in character_editor
+        and "Mathf.Clamp(Mathf.RoundToInt(13f * scale), 9, 15)" in character_editor,
 }
 failed_mobile_error_display = [
     name for name, passed in mobile_error_display_checks.items() if not passed
@@ -257,15 +259,18 @@ building_door_checks = {
         "other.GetComponentInParent<PlayerController>()" in building_door,
     "door detects infected through parent colliders":
         "other.GetComponentInParent<ZombieAI>()" in building_door,
-    "door tracks distinct occupants without duplicate enter/stay counts":
-        "HashSet<int> actorsInside" in building_door
-        and "actorsInside.Add(actorId);" in building_door
+    "door tracks every actor collider without duplicate enter/stay counts":
+        "Dictionary<int," in building_door and "HashSet<int>" in building_door
+        and "colliderIds.Add(other.GetInstanceID());" in building_door
         and "private void OnTriggerStay(Collider other)" in building_door,
-    "door stays open until the last survivor or infected exits":
-        "actorsInside.Remove(actorId);" in building_door
-        and "wantsOpen = actorsInside.Count > 0;" in building_door,
-    "door resets occupant tracking when disabled":
-        "actorsInside.Clear();" in building_door and "wantsOpen = false;" in building_door,
+    "door removes only the collider that actually exited":
+        "colliderIds.Remove(other.GetInstanceID());" in building_door
+        and "if (colliderIds.Count == 0)" in building_door
+        and "actorCollidersInside.Remove(actorId);" in building_door,
+    "door stays open until every tracked actor collider exits":
+        "wantsOpen = actorCollidersInside.Count > 0;" in building_door,
+    "door resets collider tracking when disabled":
+        "actorCollidersInside.Clear();" in building_door and "wantsOpen = false;" in building_door,
     "door animation settings reject non-finite serialized values":
         "float.IsNaN(openAngle)" in building_door
         and "float.IsInfinity(openAngle)" in building_door
