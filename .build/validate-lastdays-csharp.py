@@ -1940,3 +1940,34 @@ if failed_preview3d_checks:
         print(f"  - {name}")
     sys.exit(1)
 print(f"3D character preview validation passed: {len(preview3d_checks)} checks.")
+
+# PlayerPrefs snapshots must not be accepted if Android interrupts a multi-key save.
+save_transaction_checks = {
+    "Continue is unavailable while a save transaction is pending":
+        'PlayerPrefs.GetInt("LastDays.SavePending", 0) == 0' in bootstrap
+        and 'PlayerPrefs.GetInt("LastDays.SaveVersion", 0) == 2' in bootstrap,
+    "save transaction is marked pending and flushed before snapshot fields are overwritten":
+        bootstrap.index('PlayerPrefs.SetInt("LastDays.SavePending", 1);') <
+        bootstrap.index('PlayerPrefs.SetFloat("LastDays.SaveX", p.x);')
+        and bootstrap.index('PlayerPrefs.SetInt("LastDays.SavePending", 1);') <
+        bootstrap.index('PlayerPrefs.Save();', bootstrap.index('PlayerPrefs.SetInt("LastDays.SavePending", 1);')),
+    "save completion marker is written only after fields and pending marker is cleared":
+        bootstrap.index('PlayerPrefs.SetInt("LastDays.SaveVersion", 2);') <
+        bootstrap.index('PlayerPrefs.DeleteKey("LastDays.SavePending");', bootstrap.index('PlayerPrefs.SetInt("LastDays.SaveVersion", 2);')),
+    "load validation rejects interrupted save transactions":
+        'PlayerPrefs.GetInt("LastDays.SavePending", 0) == 0' in bootstrap[
+            bootstrap.index("private bool HasValidSavedPlayerState()"):
+            bootstrap.index("private void DiscardInvalidSave()")
+        ],
+    "invalid-save and death cleanup clear the pending marker":
+        bootstrap.count('PlayerPrefs.DeleteKey("LastDays.SavePending");') >= 3,
+}
+failed_save_transaction_checks = [
+    name for name, passed in save_transaction_checks.items() if not passed
+]
+if failed_save_transaction_checks:
+    print("\\nSAVE TRANSACTION VALIDATION FAILED:")
+    for name in failed_save_transaction_checks:
+        print(f"  - {name}")
+    sys.exit(1)
+print(f"Save transaction validation passed: {len(save_transaction_checks)} checks.")
