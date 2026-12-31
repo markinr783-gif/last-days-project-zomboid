@@ -54,6 +54,30 @@ print(f"C# syntax validation passed: {len(files)} source files parsed without er
 bootstrap_path = SOURCE_ROOT / "GameBootstrap.cs"
 bootstrap = bootstrap_path.read_text(encoding="utf-8")
 
+mobile_hud_path = SOURCE_ROOT / "MobileHUD.cs"
+mobile_hud = mobile_hud_path.read_text(encoding="utf-8")
+editor_start = mobile_hud.index("private void DrawCharacterEditor()")
+editor_end = mobile_hud.index("private int DrawChoiceRow", editor_start)
+character_editor = mobile_hud[editor_start:editor_end]
+mobile_error_display_checks = {
+    "startup error text wraps on narrow screens":
+        "errorStyle.wordWrap = true;" in character_editor,
+    "startup error uses a taller two-line display area":
+        "height - 150f * scale" in character_editor and "48f * scale" in character_editor,
+    "startup error font scales down for mobile":
+        "Mathf.RoundToInt(14f * scale)" in character_editor,
+}
+failed_mobile_error_display = [
+    name for name, passed in mobile_error_display_checks.items() if not passed
+]
+if failed_mobile_error_display:
+    print("\\nMOBILE ERROR DISPLAY VALIDATION FAILED:")
+    for name in failed_mobile_error_display:
+        print(f"  - {name}")
+    sys.exit(1)
+print(f"Mobile startup-error display validation passed: {len(mobile_error_display_checks)} checks.")
+
+
 # Startup errors must identify the world subsystem that failed. The Unity
 # source parser cannot run the scene, so this guards the diagnostic path itself.
 awake_start = bootstrap.index("private void Awake()")
