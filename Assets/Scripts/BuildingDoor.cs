@@ -21,6 +21,7 @@ namespace LastDays
                 new System.Collections.Generic.Dictionary<int, System.Collections.Generic.HashSet<Collider>>();
         private readonly System.Collections.Generic.List<int> actorsToRemove =
             new System.Collections.Generic.List<int>();
+        private float nextOccupantRefreshAt;
 
         private void Awake()
         {
@@ -37,7 +38,14 @@ namespace LastDays
 
         private void Update()
         {
-            RefreshOccupants();
+            // Doorway occupancy changes rarely. Check stale colliders on a short
+            // unscaled interval instead of scanning every actor on every frame.
+            if (Time.unscaledTime >= nextOccupantRefreshAt)
+            {
+                nextOccupantRefreshAt = Time.unscaledTime + 0.15f;
+                RefreshOccupants();
+            }
+
             float frameDelta = Mathf.Clamp(Time.deltaTime, 0f, 0.05f);
             Quaternion target = wantsOpen ? openRotation : closedRotation;
             transform.localRotation = Quaternion.Slerp(
