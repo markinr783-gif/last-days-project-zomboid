@@ -1154,6 +1154,15 @@ zombie_resume_checks = {
         and "if (!paused) resumeGraceFrames = 2;" in zombie,
     "infected SimpleMove is neutral during resume grace": "controller.SimpleMove(Vector3.zero);" in zombie
         and "resumeGraceFrames--;" in zombie,
+    "infected rotation and knockback use bounded frame delta":
+        "float frameDelta = Mathf.Clamp(Time.deltaTime, 0f, 0.05f);" in zombie
+        and "5f * frameDelta" in zombie
+        and "Mathf.Clamp01(frameDelta * 7f)" in zombie,
+    "infected limb animation uses bounded frame delta":
+        "UpdateInfectedAnimation(chasing, distance, frameDelta);" in zombie
+        and "private void UpdateInfectedAnimation(bool chasing, float distance, float frameDelta)" in zombie
+        and "animationPhase += frameDelta * speed" in zombie
+        and "Mathf.MoveTowards(animationPhase, 0f, frameDelta * 4f)" in zombie,
 }
 failed_zombie_resume_checks = [
     name for name, passed in zombie_resume_checks.items() if not passed
