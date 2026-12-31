@@ -272,6 +272,10 @@ building_door_checks = {
         and "entry.Value.RemoveWhere(collider =>" in building_door
         and "collider == null || !collider.enabled || !collider.gameObject.activeInHierarchy" in building_door
         and "actorCollidersInside.Remove(actorsToRemove[i]);" in building_door,
+    "door occupancy cleanup is throttled for mobile performance":
+        "Time.unscaledTime >= nextOccupantRefreshAt" in building_door
+        and "Time.unscaledTime + 0.15f" in building_door
+        and "RefreshOccupants();" in building_door,
     "door stays open until every active actor collider exits":
         "wantsOpen = actorCollidersInside.Count > 0;" in building_door,
     "door animation delta is bounded after Android resume":
