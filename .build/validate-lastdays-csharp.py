@@ -238,6 +238,27 @@ if failed_mobile_save_checks:
     sys.exit(1)
 print(f"Mobile checkpoint validation passed: {len(mobile_save_checks)} checks.")
 
+# Saved objective text is user-visible HUD content and may come from older or
+# damaged PlayerPrefs. Bound it and strip control characters on both save/load.
+objective_save_checks = {
+    "saved objective text is normalized before writing PlayerPrefs":
+        'PlayerPrefs.SetString("LastDays.SaveObjective", NormalizeSavedObjective(CurrentObjective, IsFreeRoam));' in bootstrap,
+    "empty or missing saved objectives fall back to a mode-appropriate message":
+        "if (string.IsNullOrWhiteSpace(value)) return fallback;" in bootstrap
+        and 'NormalizeSavedObjective(\n                PlayerPrefs.GetString("LastDays.SaveObjective", ""), IsFreeRoam)' in bootstrap,
+    "saved objective text strips control characters and has a strict length bound":
+        "char.IsControl(safe[i])" in bootstrap and "normalized.Substring(0, 180)" in bootstrap,
+}
+failed_objective_save_checks = [
+    name for name, passed in objective_save_checks.items() if not passed
+]
+if failed_objective_save_checks:
+    print("\\nSAVED OBJECTIVE VALIDATION FAILED:")
+    for name in failed_objective_save_checks:
+        print(f"  - {name}")
+    sys.exit(1)
+print(f"Saved objective validation passed: {len(objective_save_checks)} checks.")
+
 mission_requirements = {
     "industrial district is created with the world": "BuildIndustrialDistrict();" in bootstrap,
     "industrial entrance starts the mission": "ReachIndustrialDepot()" in bootstrap and "IndustrialDepotEntranceTrigger" in bootstrap,
