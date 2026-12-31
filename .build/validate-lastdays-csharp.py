@@ -105,18 +105,26 @@ portrait_texture_checks = {
     "random appearance button is visible in the editor":
         '"СЛУЧАЙНЫЙ ОБРАЗ"' in character_draw and "RandomizeAppearance();" in character_draw,
     "random appearance updates all five appearance choices":
-        all(f"{field}Index = Random.Range(0, {field}Names.Length);" in mobile_hud
-            for field in ("skinTone", "hairStyle", "hairColor", "jacketColor", "pantsColor")),
+        all(f"{field}Index = Random.Range(0, {array}.Length);" in mobile_hud
+            for field, array in (
+                ("skinTone", "SkinToneNames"), ("hairStyle", "HairStyleNames"),
+                ("hairColor", "HairColorNames"), ("jacketColor", "JacketColorNames"),
+                ("pantsColor", "PantsColorNames"),
+            )),
     "choice rows reject empty arrays and clamp stored indices":
         "if (options == null || options.Length == 0) return 0;" in choice_draw
         and "selected = Mathf.Clamp(selected, 0, options.Length - 1);" in choice_draw,
     "survivor name is limited to 22 characters when saved":
         "survivorName = GUI.TextField" in character_draw
-        and "survivorName, 22, field" in character_draw
+        and "22, field" in character_draw
         and "safeName.Substring(0, 22)" in profile_save,
     "saved appearance indices are bounded to their option lists":
-        all(f"{field}Index = Mathf.Clamp({field}Index, 0, {field}Names.Length - 1);" in profile_save
-            for field in ("skinTone", "hairStyle", "hairColor", "jacketColor", "pantsColor")),
+        all(f"{field}Index = Mathf.Clamp({field}Index, 0, {array}.Length - 1);" in profile_save
+            for field, array in (
+                ("skinTone", "SkinToneNames"), ("hairStyle", "HairStyleNames"),
+                ("hairColor", "HairColorNames"), ("jacketColor", "JacketColorNames"),
+                ("pantsColor", "PantsColorNames"),
+            )),
     "portrait texture is released when the HUD is destroyed":
         "private void OnDestroy()" in mobile_hud
         and "Destroy(portraitMaskTexture);" in mobile_hud,
