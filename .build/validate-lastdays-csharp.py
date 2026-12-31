@@ -666,6 +666,10 @@ obstacle_steering_checks = {
         and "origin, candidate, probeRadius, probeDistance, out RaycastHit hit" in zombie
         and "QueryTriggerInteraction.Ignore" in zombie
         and "obstacleTransform.IsChildOf(transform)" in zombie,
+    "obstacle steering ignores survivor and infected actor colliders":
+        "obstacle.GetComponentInParent<ZombieAI>() != null" in zombie
+        and "obstacle.GetComponentInParent<PlayerController>() != null" in zombie
+        and "Treating the survivor as a wall" in zombie,
     "infected evaluate a shared fan of forward and lateral steering angles":
         "private static readonly float[] SteeringAngles = { 0f, -30f, 30f, -60f, 60f, -90f, 90f, 145f, -145f };" in zombie
         and "for (int i = 0; i < SteeringAngles.Length; i++)" in zombie,
