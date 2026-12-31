@@ -11,6 +11,7 @@ namespace LastDays
         private string missionKey;
         private Renderer cachedRenderer;
         private Collider cachedCollider;
+        private float nextAvailabilityRefreshAt;
 
         public string DisplayName => gameObject.name;
 
@@ -46,6 +47,13 @@ namespace LastDays
 
         private void Update()
         {
+            if (string.IsNullOrEmpty(missionKey) || Time.unscaledTime < nextAvailabilityRefreshAt)
+                return;
+
+            // Mission-locked containers only change availability when an
+            // objective advances. Avoid repeating renderer/collider checks
+            // every frame across the whole mobile world.
+            nextAvailabilityRefreshAt = Time.unscaledTime + 0.15f;
             RefreshMissionAvailability();
         }
 
