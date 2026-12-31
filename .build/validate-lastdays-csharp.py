@@ -527,7 +527,7 @@ save_version_checks = {
         < save_method.rfind("PlayerPrefs.Save();"),
     "mission rewards are accepted only while their objective is available":
         "if (!CanSearchCampObjective(missionKey)) return;" in bootstrap[
-            bootstrap.index("public void CompleteCampObjective"):bootstrap.index("public void OnZombieKilled")
+            bootstrap.index("public bool CompleteCampObjective"):bootstrap.index("public void OnZombieKilled")
         ],
     "pharmacy reward remains available when the medkit stack is full":
         'if (missionKey == "pharmacy_supply" &&' in bootstrap
