@@ -1321,9 +1321,9 @@ infected_melee_checks = {
     "melee strike performs a fresh line-of-sight raycast":
         "game.PlayerStats != null && HasLineOfSight(target))" in zombie,
     "line-of-sight ray ignores trigger volumes":
-        "Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))" in zombie[
+        "Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)" in zombie[
             zombie.index("private bool HasLineOfSight"):zombie.index("private void CacheInfectedRig")
-        ],
+        ] and "Physics.RaycastNonAlloc(origin, ray / distance, visionHits" in zombie,
 }
 failed_infected_melee_checks = [
     name for name, passed in infected_melee_checks.items() if not passed
