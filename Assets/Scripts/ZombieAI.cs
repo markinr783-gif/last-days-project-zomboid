@@ -126,10 +126,9 @@ namespace LastDays
             if (applicationPaused) return;
             if (resumeGraceFrames > 0)
             {
-                // CharacterController.SimpleMove uses the raw frame delta internally.
-                // Skip its first resumed frames so a suspended Android frame cannot
-                // propel infected through walls or across the street.
-                if (controller != null && controller.enabled) controller.SimpleMove(Vector3.zero);
+                // Do not call SimpleMove here, even with zero velocity: it applies
+                // built-in gravity using the raw frame delta and can still move a
+                // CharacterController after a long Android suspension.
                 resumeGraceFrames--;
                 return;
             }
