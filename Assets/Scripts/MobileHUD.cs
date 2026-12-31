@@ -74,7 +74,16 @@ namespace LastDays
         public static void SetMove(Vector2 value) { MoveInput = Vector2.ClampMagnitude(value, 1f); }
         public static void SetSprint(bool value) { SprintHeld = value; }
         public static void SetSneak(bool value) { SneakHeld = value; if (value) SprintHeld = false; }
-        public static void AddLook(Vector2 value) { lookDelta += value; }
+        public static void AddLook(Vector2 value)
+        {
+            // Reject invalid pointer coordinates before they can poison camera yaw/pitch.
+            if (float.IsNaN(value.x) || float.IsInfinity(value.x) ||
+                float.IsNaN(value.y) || float.IsInfinity(value.y)) return;
+
+            // Multiple drag events may arrive between player updates. Bound the
+            // accumulated delta so a delayed UI frame cannot whip the camera.
+            lookDelta = Vector2.ClampMagnitude(lookDelta + value, 120f);
+        }
         public static void ResetLookInput() { lookDelta = Vector2.zero; }
 
         private static void ResetTouchInput()
