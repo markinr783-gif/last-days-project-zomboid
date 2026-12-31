@@ -1577,3 +1577,29 @@ if failed_move_input_checks:
         print(f"  - {name}")
     sys.exit(1)
 print(f"Mobile movement input validation passed: {len(move_input_checks)} checks.")
+
+# Melee overlap queries must not silently lose targets in dense crowds or
+# accidentally treat trigger volumes as physical hit candidates.
+melee_overlap_checks = {
+    "melee overlap buffer can grow when the result set is saturated":
+        "private static Collider[] attackHits = new Collider[16];" in player
+        and "while (count == attackHits.Length && attackHits.Length < 128)" in player,
+    "melee overlap retries after growing the reusable buffer":
+        "System.Array.Resize(ref attackHits, attackHits.Length * 2);" in player
+        and player.count("Physics.OverlapSphereNonAlloc(origin, radius, attackHits,") >= 2,
+    "melee overlap ignores trigger-only colliders":
+        player.count("QueryTriggerInteraction.Ignore") >= 2,
+    "melee attack clears the reusable collider buffer":
+        "for (int i = 0; i < attackHits.Length; i++) attackHits[i] = null;" in player,
+    "melee attack uses the resilient overlap collector":
+        "int hitCount = CollectAttackHits(origin, overlapRadius);" in player,
+}
+failed_melee_overlap_checks = [
+    name for name, passed in melee_overlap_checks.items() if not passed
+]
+if failed_melee_overlap_checks:
+    print("\\nMELEE OVERLAP VALIDATION FAILED:")
+    for name in failed_melee_overlap_checks:
+        print(f"  - {name}")
+    sys.exit(1)
+print(f"Melee overlap validation passed: {len(melee_overlap_checks)} checks.")
