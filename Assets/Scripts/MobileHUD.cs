@@ -692,7 +692,9 @@ namespace LastDays
             GUI.DrawTexture(new Rect(area.x + 5f * scale, area.y + 5f * scale,
                 area.width - 10f * scale, area.height - 10f * scale), Texture2D.whiteTexture);
 
-            if (characterPreviewCamera != null && characterPreviewTexture != null)
+            bool previewReady = characterPreviewCamera != null &&
+                characterPreviewTexture != null && characterPreviewTexture.IsCreated();
+            if (previewReady)
             {
                 characterPreviewCamera.targetTexture = characterPreviewTexture;
                 if (Event.current.type == EventType.Repaint)
@@ -744,12 +746,27 @@ namespace LastDays
                 characterPreviewCamera.farClipPlane = 12f;
                 cameraObject.transform.position = new Vector3(0f, 1.02f, -3.7f);
                 cameraObject.transform.rotation = Quaternion.LookRotation(new Vector3(0f, 0.93f, 0f) - cameraObject.transform.position);
-                characterPreviewTexture = new RenderTexture(256, 384, 16, RenderTextureFormat.ARGB32);
-                characterPreviewTexture.name = "LastDays Character Preview";
-                characterPreviewTexture.hideFlags = HideFlags.HideAndDontSave;
-                characterPreviewTexture.antiAliasing = 1;
-                characterPreviewTexture.Create();
-                characterPreviewCamera.targetTexture = characterPreviewTexture;
+                // Some low-end Android GPUs or graphics APIs cannot allocate
+                // ARGB render targets. Keep the editor usable and show its fallback
+                // label instead of rendering into an invalid texture.
+                if (SystemInfo.supportsRenderTextures)
+                {
+                    RenderTexture previewTexture = new RenderTexture(256, 384, 16, RenderTextureFormat.ARGB32);
+                    previewTexture.name = "LastDays Character Preview";
+                    previewTexture.hideFlags = HideFlags.HideAndDontSave;
+                    previewTexture.antiAliasing = 1;
+                    if (previewTexture.Create() && previewTexture.IsCreated())
+                    {
+                        characterPreviewTexture = previewTexture;
+                        characterPreviewCamera.targetTexture = characterPreviewTexture;
+                    }
+                    else
+                    {
+                        previewTexture.Release();
+                        Destroy(previewTexture);
+                        characterPreviewTexture = null;
+                    }
+                }
                 GameObject lightObject = new GameObject("LastDays Character Preview Light");
                 lightObject.hideFlags = HideFlags.HideAndDontSave;
                 lightObject.layer = CharacterPreviewLayer;
@@ -826,7 +843,8 @@ namespace LastDays
             if (shader == null) return null;
             Material material = new Material(shader);
             material.hideFlags = HideFlags.HideAndDontSave;
-            if (material.HasProperty("_Color")) material.color = color;
+            if (material.HasProperty("_BaseColor")) material.SetColor("_BaseColor", color);
+            else if (material.HasProperty("_Color")) material.SetColor("_Color", color);
             return material;
         }
 
