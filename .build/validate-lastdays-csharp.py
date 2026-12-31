@@ -1064,11 +1064,19 @@ print(f"Android resume movement validation passed: {len(resume_movement_checks)}
 
 # Main menu background keeps the original scene visible and adds low-cost cinematic grading.
 menu_background_checks = {
-    "menu background retains its sunset haze layer": "0.82f, 0.34f, 0.16f, 0.075f" in mobile_hud,
-    "menu background uses layered dusk gradient": "const int duskBands = 12;" in mobile_hud,
-    "menu background darkens the lower frame": "Screen.height - (i + 1) * bandHeight" in mobile_hud,
-    "menu background has left and right edge falloff": "Screen.width * 0.88f" in mobile_hud,
-    "menu background restores GUI color after grading": "GUI.color = Color.white;" in mobile_hud[mobile_hud.index("private void DrawMenuBackground"):mobile_hud.index("private void DrawGameplayOverlay")],
+    "menu background retains a warm sunset haze layer":
+        "float horizonY = Screen.height * 0.56f;" in mobile_hud
+        and "0.91f, 0.39f, 0.18f, 0.10f" in mobile_hud,
+    "menu background uses layered dusk gradient":
+        "const int duskBands = 10;" in mobile_hud
+        and "0.012f + t * 0.13f" in mobile_hud,
+    "menu background darkens the lower frame":
+        "Screen.height - (i + 1) * bandHeight" in mobile_hud,
+    "menu background has left and right edge falloff":
+        "Screen.width * 0.08f" in mobile_hud
+        and "Screen.width * 0.92f" in mobile_hud,
+    "menu background restores GUI color after grading":
+        "GUI.color = Color.white;" in mobile_hud[mobile_hud.index("private void DrawMenuBackground"):mobile_hud.index("private void DrawGameplayOverlay")],
 }
 failed_menu_background_checks = [name for name, passed in menu_background_checks.items() if not passed]
 if failed_menu_background_checks:
