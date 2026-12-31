@@ -1921,6 +1921,9 @@ preview3d_checks = {
             mobile_hud.index("private void DrawCharacterPreview"):
             mobile_hud.index("private void EnsureCharacterPreview")
         ],
+    "preview renders only during GUI repaint and owns its preview light":
+        "if (Event.current.type == EventType.Repaint)" in mobile_hud
+        and "lightObject.transform.SetParent(cameraObject.transform, false);" in mobile_hud,
 }
 failed_preview3d_checks = [name for name, passed in preview3d_checks.items() if not passed]
 if failed_preview3d_checks:
