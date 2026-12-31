@@ -529,6 +529,11 @@ save_version_checks = {
         "if (!CanSearchCampObjective(missionKey)) return;" in bootstrap[
             bootstrap.index("public void CompleteCampObjective"):bootstrap.index("public void OnZombieKilled")
         ],
+    "pharmacy reward remains available when the medkit stack is full":
+        'if (missionKey == "pharmacy_supply" &&' in bootstrap
+        and "PlayerStats.Medkits >= 99" in bootstrap
+        and 'hud?.SetMessage("НЕТ МЕСТА • Освободи слот для аптечки, затем обыщи шкаф.");' in bootstrap
+        and bootstrap.index("PlayerStats.Medkits >= 99") < bootstrap.index("pharmacySupplyFound = true;"),
     "one-time pharmacy reward is guarded by its persistent mission flag":
         "return campReturned && !pharmacyReturned && !pharmacySupplyFound;" in bootstrap
         and "pharmacySupplyFound = true;" in bootstrap,
