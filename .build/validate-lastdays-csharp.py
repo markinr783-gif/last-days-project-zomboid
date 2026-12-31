@@ -605,7 +605,8 @@ obstacle_steering_checks = {
         and "return cachedSteeringDirection;" in steering_method,
     "obstacle probes use non-allocating physics query semantics":
         "Physics.SphereCastNonAlloc(origin, radius, direction, obstacleHits" in zombie
-        and "TryGetObstacleHit(origin, desiredDirection" in zombie
+        and "TryGetObstacleHit(" in zombie
+        and "TryGetObstacleHit(\\n                    origin, candidate, probeRadius, probeDistance, out RaycastHit hit)" in zombie
         and "QueryTriggerInteraction.Ignore" in zombie
         and "obstacleTransform.IsChildOf(transform)" in zombie,
     "infected evaluate a shared fan of forward and lateral steering angles":
