@@ -134,6 +134,9 @@ namespace LastDays
                 return;
             }
 
+            // Clamp visual and steering time after mobile resume so a delayed frame
+            // cannot snap infected rotations or limbs across the scene.
+            float frameDelta = Mathf.Clamp(Time.deltaTime, 0f, 0.05f);
             GameBootstrap game = GameBootstrap.Instance;
             if (game == null || game.IsGameOver) return;
             if (target == null && game.Player != null)
@@ -188,7 +191,7 @@ namespace LastDays
                 // walls and other colliders instead of teleporting the infected.
                 controller.SimpleMove(knockbackVelocity);
                 knockbackVelocity = Vector3.Lerp(knockbackVelocity, Vector3.zero,
-                    Mathf.Clamp01(Time.deltaTime * 7f));
+                    Mathf.Clamp01(frameDelta * 7f));
             }
             else if (chasing && distance > 1.3f)
             {
@@ -200,7 +203,7 @@ namespace LastDays
                 }
                 Vector3 direction = GetSteeredDirection(desiredDirection);
                 transform.rotation = Quaternion.Slerp(
-                    transform.rotation, Quaternion.LookRotation(direction), 5f * Time.deltaTime);
+                    transform.rotation, Quaternion.LookRotation(direction), 5f * frameDelta);
                 controller.SimpleMove(direction * moveSpeed);
             }
             else if (!chasing)
@@ -234,7 +237,7 @@ namespace LastDays
                 game.PlayerStats.TakeDamage(7f);
             }
 
-            UpdateInfectedAnimation(chasing, distance);
+            UpdateInfectedAnimation(chasing, distance, frameDelta);
             if (hurtUntil > 0f && Time.time >= hurtUntil)
             {
                 RestoreOriginalColors();
@@ -275,12 +278,12 @@ namespace LastDays
             animatedLegs = legs.ToArray();
         }
 
-        private void UpdateInfectedAnimation(bool chasing, float distance)
+        private void UpdateInfectedAnimation(bool chasing, float distance, float frameDelta)
         {
             bool moving = chasing ? distance > 1.3f : (wanderTarget - transform.position).sqrMagnitude > 0.5f;
             float speed = chasing ? 8.5f : 4.2f;
-            if (moving) animationPhase += Time.deltaTime * speed;
-            else animationPhase = Mathf.MoveTowards(animationPhase, 0f, Time.deltaTime * 4f);
+            if (moving) animationPhase += frameDelta * speed;
+            else animationPhase = Mathf.MoveTowards(animationPhase, 0f, frameDelta * 4f);
 
             float amount = moving ? 1f : 0.15f;
             float swing = Mathf.Sin(animationPhase) * (chasing ? 30f : 18f) * amount;
@@ -318,7 +321,7 @@ namespace LastDays
                 direction.Normalize();
                 direction = GetSteeredDirection(direction);
                 transform.rotation = Quaternion.Slerp(
-                    transform.rotation, Quaternion.LookRotation(direction), 2.5f * Time.deltaTime);
+                    transform.rotation, Quaternion.LookRotation(direction), 2.5f * Mathf.Clamp(Time.deltaTime, 0f, 0.05f));
                 controller.SimpleMove(direction * 0.52f);
             }
             else
