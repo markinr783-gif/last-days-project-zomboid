@@ -1870,11 +1870,16 @@ print(f"Partial HUD initialization validation passed: {len(hud_partial_init_chec
 
 # A multi-collider infected rig must contribute only one crowd-separation neighbour.
 crowd_dedup_checks = {
-    "crowd steering documents multi-collider deduplication":
-        "Count that neighbour once" in zombie,
-    "crowd steering checks earlier colliders for the same infected":
-        "for (int previousIndex = 0; previousIndex < i; previousIndex++)" in zombie
-        and "previous.GetComponentInParent<ZombieAI>() == other" in zombie,
+    "crowd steering uses a reusable unique-actor buffer":
+        "private ZombieAI[] nearbyInfectedActors = new ZombieAI[12];" in zombie
+        and "System.Array.Resize(ref nearbyInfectedActors, count);" in zombie,
+    "crowd steering resolves each collider once and deduplicates actors":
+        "ZombieAI other = nearby.GetComponentInParent<ZombieAI>();" in zombie
+        and "nearbyInfectedActors[previousIndex] == other" in zombie
+        and "previous.GetComponentInParent<ZombieAI>()" not in zombie,
+    "inactive infected actors are excluded from crowd steering":
+        "!other.isActiveAndEnabled" in zombie
+        and "!other.gameObject.activeInHierarchy" in zombie,
     "duplicate infected colliders are skipped before separation force is added":
         zombie.index("if (alreadyCounted) continue;") < zombie.index("separation += away.normalized / Mathf.Max(0.25f, distanceSqr);"),
 }
