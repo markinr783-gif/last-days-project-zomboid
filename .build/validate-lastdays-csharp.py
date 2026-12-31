@@ -195,6 +195,8 @@ save_write_checks = {
             "!IsFiniteSaveValue(yaw)",
         )
     ),
+    "save writes reject player yaw outside Unity's euler range":
+        "yaw < 0f || yaw > 360f" in bootstrap,
     "save writes reject player coordinates outside the generated world": all(
         part in bootstrap for part in ("Mathf.Abs(p.x) > 180f", "p.y < -2f || p.y > 20f", "Mathf.Abs(p.z) > 180f")
     ),
@@ -242,6 +244,8 @@ startup_checks = {
     "save restoration rejects invalid player coordinates":
         "Mathf.Abs(x) <= 180f" in bootstrap and "Mathf.Abs(z) <= 180f" in bootstrap
         and "y >= -2f && y <= 20f" in bootstrap,
+    "save restoration rejects player yaw outside Unity's euler range":
+        "IsFiniteSaveValue(yaw) && yaw >= 0f && yaw <= 360f" in bootstrap,
     "invalid save is discarded before restoring the player":
         "if (!HasValidSavedPlayerState())" in bootstrap
         and bootstrap.index("if (!HasValidSavedPlayerState())") < bootstrap.index('Player.transform.position = new Vector3(', bootstrap.index("public bool LoadSavedGame()")),
