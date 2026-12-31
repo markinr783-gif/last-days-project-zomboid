@@ -63,7 +63,7 @@ mobile_error_display_checks = {
     "startup error text wraps on narrow screens":
         "errorStyle.wordWrap = true;" in character_editor,
     "startup error has room for two wrapped lines on phone screens":
-        "height - 123f * scale" in character_editor and "38f * scale" in character_editor
+        "height - 140f * scale" in character_editor and "36f * scale" in character_editor
         and "errorStyle.wordWrap = true;" in character_editor,
     "startup error font scales down with bounded mobile sizes":
         "Mathf.RoundToInt(13f * scale)" in character_editor
@@ -102,6 +102,8 @@ portrait_texture_checks = {
     "portrait preview clamps appearance indices before selecting colours":
         "Mathf.Clamp(skinToneIndex, 0, SkinPreviewColors.Length - 1)" in portrait_preview
         and "Mathf.Clamp(hairColorIndex, 0, HairPreviewColors.Length - 1)" in portrait_preview,
+    "portrait height adapts to short landscape phone screens":
+        "float previewHeight = height * 0.53f;" in character_draw,
     "random appearance button is visible in the editor":
         '"СЛУЧАЙНЫЙ ОБРАЗ"' in character_draw and "RandomizeAppearance();" in character_draw,
     "random appearance updates all five appearance choices":
