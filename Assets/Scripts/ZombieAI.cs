@@ -400,6 +400,21 @@ namespace LastDays
                 ZombieAI other = nearby.GetComponentInParent<ZombieAI>();
                 if (other == null || other == this) continue;
 
+                // An infected can have a root capsule plus several child hitboxes.
+                // Count that neighbour once so multi-collider rigs do not exert
+                // extra separation force or bias the horde away from one actor.
+                bool alreadyCounted = false;
+                for (int previousIndex = 0; previousIndex < i; previousIndex++)
+                {
+                    Collider previous = nearbyInfected[previousIndex];
+                    if (previous != null && previous.GetComponentInParent<ZombieAI>() == other)
+                    {
+                        alreadyCounted = true;
+                        break;
+                    }
+                }
+                if (alreadyCounted) continue;
+
                 Vector3 away = transform.position - other.transform.position;
                 away.y = 0f;
                 float distanceSqr = away.sqrMagnitude;
