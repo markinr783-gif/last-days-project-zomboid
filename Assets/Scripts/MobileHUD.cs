@@ -551,7 +551,8 @@ namespace LastDays
             GUI.color = Color.white;
             if (GUI.Button(startRect, startInProgress ? "ПОДГОТОВКА..." : "НАЧАТЬ ВЫЖИВАНИЕ", action))
             {
-                SaveCharacterProfile();
+                // StartGame owns the guarded profile-save operation; avoid an
+                // unguarded duplicate save from the IMGUI event handler.
                 StartGame(false);
                 return;
             }
@@ -1088,7 +1089,10 @@ namespace LastDays
             catch (System.Exception exception)
             {
                 startInProgress = false;
-                ShowStartFailure(exception, "создание новой сессии");
+                string failureStage = bootstrap != null && !string.IsNullOrEmpty(bootstrap.LastSessionStartStage)
+                    ? bootstrap.LastSessionStartStage
+                    : "создание новой сессии";
+                ShowStartFailure(exception, failureStage);
             }
         }
 
