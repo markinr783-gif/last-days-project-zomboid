@@ -37,23 +37,46 @@ jobs:
             fi
           done
           if [ "$missing" -ne 0 ]; then exit 1; fi
-          # GameCI reads UNITY_LICENSE as the raw XML contents of a Unity .ulf file.
-          # Reject binary, base64, or activation-request payloads before Docker is started.
+          # GameCI extracts UNITY_SERIAL from DeveloperData in the raw .ulf XML.
+          # Validate the extracted serial before the action passes it to Docker.
           python3 - <<'PY'
+          import base64
           import os
+          import re
           import sys
+          import xml.etree.ElementTree as ET
 
           license_text = os.environ.get("UNITY_LICENSE", "")
           if not license_text.lstrip().startswith("<") or "</" not in license_text:
-              print("::error::UNITY_LICENSE must contain the raw text of the activated Unity .ulf license file (XML), not an .alf request or base64/binary data.")
+              print("::error::UNITY_LICENSE must contain the raw text of the activated Unity .ulf file, not an .alf request or base64/binary data.")
               sys.exit(1)
           if any(ord(char) < 32 and char not in "\\r\\n\\t" for char in license_text):
               print("::error::UNITY_LICENSE contains binary control characters; copy the plain-text .ulf contents into the secret.")
               sys.exit(1)
-          if "<License" not in license_text and "<license" not in license_text:
-              print("::error::UNITY_LICENSE does not look like a Unity .ulf license document.")
+          try:
+              root = ET.fromstring(license_text)
+          except ET.ParseError:
+              print("::error::UNITY_LICENSE is not valid XML. Copy the complete contents of Unity_lic.ulf.")
               sys.exit(1)
-          print("Unity license secret has a text/XML shape; its contents were not displayed.")
+
+          if root.find(".//License") is None:
+              print("::error::UNITY_LICENSE is missing the Unity License XML element.")
+              sys.exit(1)
+          developer_data = root.find(".//DeveloperData")
+          encoded_serial = developer_data.attrib.get("Value", "") if developer_data is not None else ""
+          if not encoded_serial:
+              print("::error::UNITY_LICENSE is missing the DeveloperData value required by GameCI.")
+              sys.exit(1)
+          try:
+              decoded_serial = base64.b64decode(encoded_serial, validate=True)
+              serial = decoded_serial[4:].decode("ascii")
+          except (ValueError, UnicodeDecodeError):
+              print("::error::UNITY_LICENSE DeveloperData cannot be decoded into a Unity serial. Recreate the Personal license in Unity Hub and copy the full .ulf file.")
+              sys.exit(1)
+          if not re.fullmatch(r"[A-Z0-9]{2}(?:-[A-Z0-9]{4}){5}", serial):
+              print("::error::UNITY_LICENSE DeveloperData did not produce the expected Unity serial format. The secret may be truncated, encoded twice, or from the wrong file.")
+              sys.exit(1)
+          print("Unity Personal license XML and embedded serial format verified; secret contents were not displayed.")
           PY
 
       - name: Build Android APK with Unity
