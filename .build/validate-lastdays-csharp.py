@@ -1555,3 +1555,25 @@ if failed_look_input_checks:
         print(f"  - {name}")
     sys.exit(1)
 print(f"Mobile look input validation passed: {len(look_input_checks)} checks.")
+
+
+# Virtual joystick vectors are also an input boundary. Invalid values must
+# clear movement instead of reaching CharacterController.Move as NaN.
+move_input_checks = {
+    "joystick movement rejects NaN and infinity":
+        "float.IsNaN(value.x)" in mobile_hud and "float.IsInfinity(value.x)" in mobile_hud
+        and "float.IsNaN(value.y)" in mobile_hud and "float.IsInfinity(value.y)" in mobile_hud,
+    "invalid joystick movement resets to neutral":
+        "MoveInput = Vector2.zero;" in mobile_hud and "return;" in mobile_hud,
+    "valid joystick movement remains magnitude-clamped":
+        "MoveInput = Vector2.ClampMagnitude(value, 1f);" in mobile_hud,
+    "unsafe direct joystick assignment is removed":
+        "public static void SetMove(Vector2 value) { MoveInput = Vector2.ClampMagnitude(value, 1f); }" not in mobile_hud,
+}
+failed_move_input_checks = [name for name, passed in move_input_checks.items() if not passed]
+if failed_move_input_checks:
+    print("\\nMOBILE MOVEMENT INPUT VALIDATION FAILED:")
+    for name in failed_move_input_checks:
+        print(f"  - {name}")
+    sys.exit(1)
+print(f"Mobile movement input validation passed: {len(move_input_checks)} checks.")
