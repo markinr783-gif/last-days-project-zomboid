@@ -23,6 +23,7 @@ namespace LastDays
         private float hurtUntil;
         private float staggerUntil;
         private Vector3 knockbackVelocity;
+        private float verticalVelocity;
         private readonly Collider[] nearbyInfected = new Collider[12];
         private readonly RaycastHit[] obstacleHits = new RaycastHit[8];
         private Transform[] animatedArms;
@@ -188,7 +189,7 @@ namespace LastDays
             {
                 // Use CharacterController movement so knockback still respects
                 // walls and other colliders instead of teleporting the infected.
-                controller.SimpleMove(knockbackVelocity);
+                MoveInfected(knockbackVelocity, frameDelta);
                 knockbackVelocity = Vector3.Lerp(knockbackVelocity, Vector3.zero,
                     Mathf.Clamp01(frameDelta * 7f));
             }
@@ -203,15 +204,15 @@ namespace LastDays
                 Vector3 direction = GetSteeredDirection(desiredDirection);
                 transform.rotation = Quaternion.Slerp(
                     transform.rotation, Quaternion.LookRotation(direction), 5f * frameDelta);
-                controller.SimpleMove(direction * moveSpeed);
+                MoveInfected(direction * moveSpeed, frameDelta);
             }
             else if (!chasing)
             {
-                Wander();
+                Wander(frameDelta);
             }
             else
             {
-                controller.SimpleMove(Vector3.zero);
+                MoveInfected(Vector3.zero, frameDelta);
             }
 
             // Detect stalled movement and briefly force a lateral escape on the
@@ -307,7 +308,29 @@ namespace LastDays
                     Mathf.Sin(animationPhase * 0.7f) * 7f + stagger * 10f);
         }
 
-        private void Wander()
+        // CharacterController.SimpleMove uses Time.deltaTime internally. Move
+        // all infected through this explicit capped step so a slow frame cannot
+        // create a large physics displacement during pursuit, wandering or recoil.
+        private void MoveInfected(Vector3 horizontalVelocity, float frameDelta)
+        {
+            if (controller == null || !controller.enabled) return;
+            float delta = Mathf.Clamp(frameDelta, 0f, 0.05f);
+            if (delta <= 0f) return;
+
+            if (float.IsNaN(verticalVelocity) || float.IsInfinity(verticalVelocity))
+                verticalVelocity = 0f;
+            verticalVelocity = Mathf.Clamp(verticalVelocity, -25f, 10f);
+            if (controller.isGrounded && verticalVelocity < 0f)
+                verticalVelocity = -2f;
+            verticalVelocity += Physics.gravity.y * delta;
+
+            horizontalVelocity.y = 0f;
+            Vector3 movement = horizontalVelocity;
+            movement.y = verticalVelocity;
+            controller.Move(movement * delta);
+        }
+
+        private void Wander(float frameDelta)
         {
             if (Time.time >= nextWanderTime ||
                 (wanderTarget - transform.position).sqrMagnitude < 0.5f)
@@ -320,12 +343,12 @@ namespace LastDays
                 direction.Normalize();
                 direction = GetSteeredDirection(direction);
                 transform.rotation = Quaternion.Slerp(
-                    transform.rotation, Quaternion.LookRotation(direction), 2.5f * Mathf.Clamp(Time.deltaTime, 0f, 0.05f));
-                controller.SimpleMove(direction * 0.52f);
+                    transform.rotation, Quaternion.LookRotation(direction), 2.5f * frameDelta);
+                MoveInfected(direction * 0.52f, frameDelta);
             }
             else
             {
-                controller.SimpleMove(Vector3.zero);
+                MoveInfected(Vector3.zero, frameDelta);
             }
         }
 
