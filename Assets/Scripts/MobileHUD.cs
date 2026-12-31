@@ -62,6 +62,12 @@ namespace LastDays
             new Color(0.36f, 0.22f, 0.15f), new Color(0.35f, 0.37f, 0.35f)
         };
         private static Texture2D portraitMaskTexture;
+        private GameObject characterPreviewRoot;
+        private Camera characterPreviewCamera;
+        private RenderTexture characterPreviewTexture;
+        private Material[] characterPreviewMaterials;
+        private int characterPreviewSignature = int.MinValue;
+        private const int CharacterPreviewLayer = 31;
         private Transform canvasRoot;
 
         public static Vector2 ConsumeLookDelta()
@@ -203,10 +209,29 @@ namespace LastDays
                 Destroy(portraitMaskTexture);
                 portraitMaskTexture = null;
             }
+            if (characterPreviewCamera != null)
+                Destroy(characterPreviewCamera.gameObject);
+            if (characterPreviewRoot != null)
+                Destroy(characterPreviewRoot);
+            if (characterPreviewTexture != null)
+            {
+                characterPreviewTexture.Release();
+                Destroy(characterPreviewTexture);
+                characterPreviewTexture = null;
+            }
+            if (characterPreviewMaterials != null)
+            {
+                for (int i = 0; i < characterPreviewMaterials.Length; i++)
+                    if (characterPreviewMaterials[i] != null) Destroy(characterPreviewMaterials[i]);
+                characterPreviewMaterials = null;
+            }
         }
 
         private void Update()
         {
+            if (characterEditorVisible && characterPreviewRoot != null)
+                characterPreviewRoot.transform.Rotate(0f, 22f * Mathf.Clamp(Time.unscaledDeltaTime, 0f, 0.1f), 0f, Space.World);
+
             // Cache Unity-owned scene references once per frame. A partially built
             // HUD must not throw while the fallback IMGUI menu is still usable.
             GameBootstrap bootstrap = GameBootstrap.Instance;
@@ -660,84 +685,163 @@ namespace LastDays
 
         private void DrawCharacterPreview(Rect area, float scale, GUIStyle label)
         {
-            int skinIndex = Mathf.Clamp(skinToneIndex, 0, SkinPreviewColors.Length - 1);
-            int hairIndex = Mathf.Clamp(hairColorIndex, 0, HairPreviewColors.Length - 1);
-            int jacketIndex = Mathf.Clamp(jacketColorIndex, 0, JacketPreviewColors.Length - 1);
-
+            EnsureCharacterPreview();
             GUI.color = new Color(0.025f, 0.045f, 0.045f, 1f);
             GUI.DrawTexture(area, Texture2D.whiteTexture);
             GUI.color = new Color(0.11f, 0.17f, 0.16f, 1f);
             GUI.DrawTexture(new Rect(area.x + 5f * scale, area.y + 5f * scale,
                 area.width - 10f * scale, area.height - 10f * scale), Texture2D.whiteTexture);
 
-            // Soft halo and shoulders turn the portrait into a shaped survivor bust.
-            DrawPortraitShape(new Rect(area.center.x - area.width * 0.43f,
-                area.y + area.height * 0.22f, area.width * 0.86f, area.height * 0.78f),
-                new Color(0.25f, 0.31f, 0.27f, 0.62f));
-            DrawPortraitShape(new Rect(area.center.x - area.width * 0.57f,
-                area.y + area.height * 0.70f, area.width * 1.14f, area.height * 0.52f),
-                JacketPreviewColors[jacketIndex]);
-
-            float cx = area.center.x;
-            float headWidth = Mathf.Min(area.width * 0.48f, 116f * scale);
-            float headHeight = headWidth * 1.12f;
-            float headY = area.y + area.height * 0.31f;
-
-            // Collar, neck and ears are separate shapes so the face reads clearly at phone scale.
-            GUI.color = new Color(0.08f, 0.11f, 0.10f, 1f);
-            GUI.DrawTexture(new Rect(cx - headWidth * 0.33f, headY + headHeight * 0.78f,
-                headWidth * 0.66f, headHeight * 0.36f), Texture2D.whiteTexture);
-            DrawPortraitShape(new Rect(cx - headWidth * 0.57f, headY + headHeight * 0.38f,
-                headWidth * 0.20f, headHeight * 0.29f), SkinPreviewColors[skinIndex] * 0.86f);
-            DrawPortraitShape(new Rect(cx + headWidth * 0.37f, headY + headHeight * 0.38f,
-                headWidth * 0.20f, headHeight * 0.29f), SkinPreviewColors[skinIndex] * 0.86f);
-            DrawPortraitShape(new Rect(cx - headWidth * 0.48f, headY,
-                headWidth * 0.96f, headHeight), SkinPreviewColors[skinIndex]);
-
-            // Hair cap and side locks change shape with the selected hairstyle.
-            if (hairStyleIndex == 1)
+            if (characterPreviewCamera != null && characterPreviewTexture != null)
             {
-                DrawPortraitShape(new Rect(cx - headWidth * 0.54f, headY + headHeight * 0.18f,
-                    headWidth * 0.22f, headHeight * 0.86f), HairPreviewColors[hairIndex]);
-                DrawPortraitShape(new Rect(cx + headWidth * 0.32f, headY + headHeight * 0.18f,
-                    headWidth * 0.22f, headHeight * 0.86f), HairPreviewColors[hairIndex]);
-            }
-            DrawPortraitShape(new Rect(cx - headWidth * 0.53f, headY - 5f * scale,
-                headWidth * 1.06f, headHeight * (hairStyleIndex == 2 ? 0.24f : 0.34f)),
-                HairPreviewColors[hairIndex]);
-            if (hairStyleIndex == 2)
-            {
-                GUI.color = new Color(0.17f, 0.20f, 0.18f, 1f);
-                GUI.DrawTexture(new Rect(cx - headWidth * 0.61f, headY + headHeight * 0.10f,
-                    headWidth * 1.22f, headHeight * 0.10f), Texture2D.whiteTexture);
+                characterPreviewCamera.targetTexture = characterPreviewTexture;
+                characterPreviewCamera.Render();
+                GUI.color = Color.white;
+                GUI.DrawTexture(new Rect(area.x + 8f * scale, area.y + 31f * scale,
+                    area.width - 16f * scale, area.height - 62f * scale),
+                    characterPreviewTexture, ScaleMode.ScaleToFit, true);
             }
             else
             {
-                GUI.color = HairPreviewColors[hairIndex];
-                GUI.DrawTexture(new Rect(cx - headWidth * 0.43f, headY + headHeight * 0.24f,
-                    headWidth * 0.86f, headHeight * 0.13f), Texture2D.whiteTexture);
+                GUI.color = Color.white;
+                GUI.Label(new Rect(area.x + 8f * scale, area.center.y - 12f * scale,
+                    area.width - 16f * scale, 24f * scale), "3D-ПРОСМОТР НЕДОСТУПЕН", label);
             }
-
-            // Brows, eyes and mouth add a little expression to the portrait.
-            float eyeY = headY + headHeight * 0.49f;
-            GUI.color = new Color(0.15f, 0.12f, 0.10f, 1f);
-            GUI.DrawTexture(new Rect(cx - headWidth * 0.25f, eyeY - 3f * scale,
-                headWidth * 0.17f, 2.5f * scale), Texture2D.whiteTexture);
-            GUI.DrawTexture(new Rect(cx + headWidth * 0.08f, eyeY - 3f * scale,
-                headWidth * 0.17f, 2.5f * scale), Texture2D.whiteTexture);
-            DrawPortraitShape(new Rect(cx - headWidth * 0.25f, eyeY,
-                headWidth * 0.12f, 6f * scale), new Color(0.92f, 0.83f, 0.72f, 1f));
-            DrawPortraitShape(new Rect(cx + headWidth * 0.13f, eyeY,
-                headWidth * 0.12f, 6f * scale), new Color(0.92f, 0.83f, 0.72f, 1f));
-            GUI.color = new Color(0.28f, 0.17f, 0.13f, 1f);
-            GUI.DrawTexture(new Rect(cx - headWidth * 0.08f, headY + headHeight * 0.78f,
-                headWidth * 0.16f, 2f * scale), Texture2D.whiteTexture);
 
             GUI.color = Color.white;
             GUI.Label(new Rect(area.x + 8f * scale, area.y + 8f * scale,
-                area.width - 16f * scale, 24f * scale), "ПОРТРЕТ ВЫЖИВШЕГО", label);
+                area.width - 16f * scale, 24f * scale), "3D-МОДЕЛЬ • ВРАЩЕНИЕ", label);
             GUI.Label(new Rect(area.x + 8f * scale, area.yMax - 28f * scale,
                 area.width - 16f * scale, 20f * scale), survivorName ?? "Алекс Морозов", label);
+        }
+
+        private void EnsureCharacterPreview()
+        {
+            int signature = skinToneIndex;
+            signature = signature * 31 + hairStyleIndex;
+            signature = signature * 31 + hairColorIndex;
+            signature = signature * 31 + jacketColorIndex;
+            signature = signature * 31 + pantsColorIndex;
+            if (characterPreviewRoot != null && signature == characterPreviewSignature) return;
+
+            if (characterPreviewRoot == null)
+            {
+                characterPreviewRoot = new GameObject("LastDays Character Preview Model");
+                characterPreviewRoot.hideFlags = HideFlags.HideAndDontSave;
+                characterPreviewRoot.layer = CharacterPreviewLayer;
+                GameObject cameraObject = new GameObject("LastDays Character Preview Camera");
+                cameraObject.hideFlags = HideFlags.HideAndDontSave;
+                cameraObject.layer = CharacterPreviewLayer;
+                characterPreviewCamera = cameraObject.AddComponent<Camera>();
+                characterPreviewCamera.enabled = false;
+                characterPreviewCamera.clearFlags = CameraClearFlags.SolidColor;
+                characterPreviewCamera.backgroundColor = new Color(0.11f, 0.17f, 0.16f, 1f);
+                characterPreviewCamera.cullingMask = 1 << CharacterPreviewLayer;
+                characterPreviewCamera.orthographic = true;
+                characterPreviewCamera.orthographicSize = 1.18f;
+                characterPreviewCamera.nearClipPlane = 0.05f;
+                characterPreviewCamera.farClipPlane = 12f;
+                cameraObject.transform.position = new Vector3(0f, 1.02f, -3.7f);
+                cameraObject.transform.rotation = Quaternion.LookRotation(new Vector3(0f, 0.93f, 0f) - cameraObject.transform.position);
+                characterPreviewTexture = new RenderTexture(256, 384, 16, RenderTextureFormat.ARGB32);
+                characterPreviewTexture.name = "LastDays Character Preview";
+                characterPreviewTexture.hideFlags = HideFlags.HideAndDontSave;
+                characterPreviewTexture.antiAliasing = 1;
+                characterPreviewTexture.Create();
+                characterPreviewCamera.targetTexture = characterPreviewTexture;
+                GameObject lightObject = new GameObject("LastDays Character Preview Light");
+                lightObject.hideFlags = HideFlags.HideAndDontSave;
+                lightObject.layer = CharacterPreviewLayer;
+                Light previewLight = lightObject.AddComponent<Light>();
+                previewLight.type = LightType.Directional;
+                previewLight.intensity = 1.15f;
+                previewLight.color = new Color(1f, 0.88f, 0.72f);
+                previewLight.cullingMask = 1 << CharacterPreviewLayer;
+                lightObject.transform.rotation = Quaternion.Euler(32f, -28f, 0f);
+            }
+
+            if (characterPreviewRoot.transform.childCount > 0)
+            {
+                for (int i = characterPreviewRoot.transform.childCount - 1; i >= 0; i--)
+                    Destroy(characterPreviewRoot.transform.GetChild(i).gameObject);
+            }
+            if (characterPreviewMaterials != null)
+            {
+                for (int i = 0; i < characterPreviewMaterials.Length; i++)
+                    if (characterPreviewMaterials[i] != null) Destroy(characterPreviewMaterials[i]);
+            }
+
+            Color[] skin = {
+                new Color(0.78f, 0.62f, 0.50f), new Color(0.56f, 0.43f, 0.34f),
+                new Color(0.35f, 0.25f, 0.20f), new Color(0.48f, 0.43f, 0.32f)
+            };
+            Color[] hair = {
+                new Color(0.10f, 0.08f, 0.07f), new Color(0.39f, 0.27f, 0.16f),
+                new Color(0.49f, 0.22f, 0.10f), new Color(0.53f, 0.53f, 0.48f)
+            };
+            Color[] jacket = {
+                new Color(0.28f, 0.34f, 0.20f), new Color(0.15f, 0.25f, 0.34f),
+                new Color(0.36f, 0.22f, 0.15f), new Color(0.35f, 0.37f, 0.35f)
+            };
+            Color[] pants = {
+                new Color(0.12f, 0.15f, 0.16f), new Color(0.43f, 0.36f, 0.25f),
+                new Color(0.29f, 0.30f, 0.30f)
+            };
+            characterPreviewMaterials = new Material[5];
+            characterPreviewMaterials[0] = CreatePreviewMaterial(skin[Mathf.Clamp(skinToneIndex, 0, skin.Length - 1)]);
+            characterPreviewMaterials[1] = CreatePreviewMaterial(hair[Mathf.Clamp(hairColorIndex, 0, hair.Length - 1)]);
+            characterPreviewMaterials[2] = CreatePreviewMaterial(jacket[Mathf.Clamp(jacketColorIndex, 0, jacket.Length - 1)]);
+            characterPreviewMaterials[3] = CreatePreviewMaterial(pants[Mathf.Clamp(pantsColorIndex, 0, pants.Length - 1)]);
+            characterPreviewMaterials[4] = CreatePreviewMaterial(new Color(0.12f, 0.13f, 0.12f));
+
+            CreatePreviewPart(PrimitiveType.Capsule, "Jacket", new Vector3(0f, 0.05f, 0f), new Vector3(0.78f, 0.92f, 0.42f), characterPreviewMaterials[2]);
+            CreatePreviewPart(PrimitiveType.Sphere, "Head", new Vector3(0f, 0.83f, 0.02f), new Vector3(0.38f, 0.42f, 0.36f), characterPreviewMaterials[0]);
+            CreatePreviewPart(PrimitiveType.Sphere, "Hair", new Vector3(0f, 1.02f, 0.015f), new Vector3(0.39f, 0.16f, 0.37f), characterPreviewMaterials[1]);
+            if (hairStyleIndex == 1)
+                CreatePreviewPart(PrimitiveType.Capsule, "Long hair", new Vector3(0f, 0.82f, -0.16f), new Vector3(0.35f, 0.34f, 0.25f), characterPreviewMaterials[1]);
+            else if (hairStyleIndex == 2)
+            {
+                CreatePreviewPart(PrimitiveType.Cylinder, "Cap", new Vector3(0f, 1.08f, 0.02f), new Vector3(0.42f, 0.075f, 0.39f), characterPreviewMaterials[1]);
+                CreatePreviewPart(PrimitiveType.Cube, "Cap brim", new Vector3(0f, 1.035f, 0.20f), new Vector3(0.38f, 0.035f, 0.18f), characterPreviewMaterials[1]);
+            }
+            CreatePreviewPart(PrimitiveType.Cube, "Backpack", new Vector3(0f, 0.12f, -0.29f), new Vector3(0.48f, 0.62f, 0.22f), characterPreviewMaterials[4]);
+            CreatePreviewPart(PrimitiveType.Cube, "Jacket seam", new Vector3(0f, 0.08f, 0.218f), new Vector3(0.035f, 0.62f, 0.035f), characterPreviewMaterials[4]);
+            for (int side = -1; side <= 1; side += 2)
+            {
+                CreatePreviewPart(PrimitiveType.Capsule, "Arm", new Vector3(side * 0.43f, 0.05f, 0f), new Vector3(0.22f, 0.62f, 0.22f), characterPreviewMaterials[2]);
+                CreatePreviewPart(PrimitiveType.Capsule, "Leg", new Vector3(side * 0.19f, -0.56f, 0f), new Vector3(0.25f, 0.66f, 0.27f), characterPreviewMaterials[3]);
+                CreatePreviewPart(PrimitiveType.Cube, "Boot", new Vector3(side * 0.19f, -0.88f, 0.08f), new Vector3(0.29f, 0.16f, 0.42f), characterPreviewMaterials[4]);
+                CreatePreviewPart(PrimitiveType.Sphere, "Eye", new Vector3(side * 0.09f, 0.86f, 0.195f), new Vector3(0.055f, 0.045f, 0.035f), characterPreviewMaterials[4]);
+            }
+            characterPreviewSignature = signature;
+        }
+
+        private static Material CreatePreviewMaterial(Color color)
+        {
+            Shader shader = Shader.Find("Standard");
+            if (shader == null) shader = Shader.Find("Universal Render Pipeline/Lit");
+            if (shader == null) shader = Shader.Find("Unlit/Color");
+            if (shader == null) return null;
+            Material material = new Material(shader);
+            material.hideFlags = HideFlags.HideAndDontSave;
+            if (material.HasProperty("_Color")) material.color = color;
+            return material;
+        }
+
+        private void CreatePreviewPart(PrimitiveType type, string partName,
+            Vector3 localPosition, Vector3 localScale, Material material)
+        {
+            GameObject part = GameObject.CreatePrimitive(type);
+            part.name = partName;
+            part.hideFlags = HideFlags.HideAndDontSave;
+            part.layer = CharacterPreviewLayer;
+            part.transform.SetParent(characterPreviewRoot.transform, false);
+            part.transform.localPosition = localPosition;
+            part.transform.localScale = localScale;
+            Collider collider = part.GetComponent<Collider>();
+            if (collider != null) Destroy(collider);
+            Renderer renderer = part.GetComponent<Renderer>();
+            if (renderer != null && material != null) renderer.sharedMaterial = material;
         }
 
         private static string NormalizeSurvivorName(string value)
