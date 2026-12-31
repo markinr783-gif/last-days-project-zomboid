@@ -123,7 +123,8 @@ namespace LastDays
         private readonly System.Collections.Generic.HashSet<string> persistentWorldKeys =
             new System.Collections.Generic.HashSet<string>();
 
-        public bool HasSavedGame => PlayerPrefs.GetInt("LastDays.SaveVersion", 0) > 0;
+        public bool HasSavedGame => PlayerPrefs.GetInt("LastDays.SaveVersion", 0) == 2 &&
+            PlayerPrefs.GetInt("LastDays.SavePending", 0) == 0;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void AutoStart()
@@ -268,6 +269,7 @@ namespace LastDays
                 MobileHUD.ResetLookInput();
                 // Do not let Continue reload an older pre-death snapshot.
                 PlayerPrefs.DeleteKey("LastDays.SaveVersion");
+                PlayerPrefs.DeleteKey("LastDays.SavePending");
                 PlayerPrefs.Save();
                 hud?.SetMessage("ТЫ ПОГИБ\nРивертон тебя не отпустил...");
                 CurrentObjective = "КОНЕЦ ИГРЫ • Начни новую попытку, чтобы выжить снова.";
@@ -1198,6 +1200,10 @@ namespace LastDays
                 Debug.LogWarning("[LastDays] Skipped an invalid runtime save; the previous checkpoint was preserved.");
                 return;
             }
+            // Invalidate the previous completion marker before overwriting any fields.
+            // If Android kills the process mid-write, Continue must reject the partial snapshot.
+            PlayerPrefs.SetInt("LastDays.SavePending", 1);
+            PlayerPrefs.Save();
             PlayerPrefs.SetFloat("LastDays.SaveX", p.x);
             PlayerPrefs.SetFloat("LastDays.SaveY", p.y);
             PlayerPrefs.SetFloat("LastDays.SaveZ", p.z);
@@ -1256,6 +1262,7 @@ namespace LastDays
             PlayerPrefs.SetString("LastDays.SaveObjective", NormalizeSavedObjective(CurrentObjective, IsFreeRoam));
             // Write the version marker last so an interrupted save is not mistaken for a complete one.
             PlayerPrefs.SetInt("LastDays.SaveVersion", 2);
+            PlayerPrefs.DeleteKey("LastDays.SavePending");
             PlayerPrefs.Save();
         }
 
@@ -1293,6 +1300,7 @@ namespace LastDays
             float stamina = PlayerPrefs.GetFloat("LastDays.SaveStamina", float.NaN);
 
             return PlayerPrefs.GetInt("LastDays.SaveVersion", 0) == 2 &&
+                PlayerPrefs.GetInt("LastDays.SavePending", 0) == 0 &&
                 IsFiniteSaveValue(x) && Mathf.Abs(x) <= 180f &&
                 IsFiniteSaveValue(y) && y >= -2f && y <= 20f &&
                 IsFiniteSaveValue(z) && Mathf.Abs(z) <= 180f &&
@@ -1306,6 +1314,7 @@ namespace LastDays
         private void DiscardInvalidSave()
         {
             PlayerPrefs.DeleteKey("LastDays.SaveVersion");
+            PlayerPrefs.DeleteKey("LastDays.SavePending");
             PlayerPrefs.Save();
             Debug.LogWarning("[LastDays] Invalid or incomplete save data was discarded. A new game can be started safely.");
         }
