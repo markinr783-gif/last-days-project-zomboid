@@ -1603,3 +1603,28 @@ if failed_melee_overlap_checks:
         print(f"  - {name}")
     sys.exit(1)
 print(f"Melee overlap validation passed: {len(melee_overlap_checks)} checks.")
+
+# Crowd separation must see the full local group instead of silently truncating
+# at the original 12-collider allocation when a horde becomes dense.
+crowd_buffer_checks = {
+    "infected neighbour buffer can grow":
+        "private Collider[] nearbyInfected = new Collider[12];" in zombie
+        and "while (count == nearbyInfected.Length && nearbyInfected.Length < 96)" in zombie,
+    "crowd overlap retries with a larger reusable buffer":
+        "System.Array.Resize(ref nearbyInfected, nearbyInfected.Length * 2);" in zombie
+        and zombie.count("Physics.OverlapSphereNonAlloc(center, radius, nearbyInfected,") >= 2,
+    "crowd separation uses the resilient overlap collector":
+        "int count = CollectNearbyInfected(" in zombie
+        and "private int CollectNearbyInfected(Vector3 center, float radius)" in zombie,
+    "crowd query ignores trigger-only colliders":
+        zombie.count("QueryTriggerInteraction.Ignore") >= 3,
+}
+failed_crowd_buffer_checks = [
+    name for name, passed in crowd_buffer_checks.items() if not passed
+]
+if failed_crowd_buffer_checks:
+    print("\\nINFECTED CROWD BUFFER VALIDATION FAILED:")
+    for name in failed_crowd_buffer_checks:
+        print(f"  - {name}")
+    sys.exit(1)
+print(f"Infected crowd buffer validation passed: {len(crowd_buffer_checks)} checks.")
