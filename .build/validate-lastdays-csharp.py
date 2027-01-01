@@ -2160,6 +2160,65 @@ if failed_infected_lifecycle_checks:
 print(f"Infected Android lifecycle validation passed: {len(infected_lifecycle_checks)} checks.")
 
 
+
+# Player movement and survival simulation must stop whenever Android backgrounds
+# the app or delivers focus loss without a pause callback.
+player_app_lifecycle_checks = {
+    "player tracks Android pause and focus as independent states":
+        "private bool applicationPaused;" in player
+        and "private bool applicationUnfocused;" in player
+        and "applicationPaused || applicationUnfocused" in player,
+    "player pause callback updates only its own lifecycle signal":
+        "applicationPaused = paused;" in player
+        and "applicationPaused = !hasFocus;" not in player,
+    "player focus callback updates only its own lifecycle signal":
+        "applicationUnfocused = !hasFocus;" in player
+        and "applicationUnfocused = paused;" not in player,
+    "player clears movement and combat inputs on both background transitions":
+        "if (paused) ResetTouchState();" in player
+        and "if (!hasFocus) ResetTouchState();" in player,
+    "player skips movement and camera updates while paused or unfocused":
+        player.index("if (applicationPaused || applicationUnfocused) return;")
+        < player.index("GameBootstrap bootstrap = GameBootstrap.Instance;"),
+    "player waits two frames after either resume signal":
+        "else resumeGraceFrames = 2;" in player
+        and "if (hasFocus) resumeGraceFrames = 2;" in player
+        and "if (resumeGraceFrames > 0)" in player,
+}
+failed_player_app_lifecycle_checks = [
+    name for name, passed in player_app_lifecycle_checks.items() if not passed
+]
+if failed_player_app_lifecycle_checks:
+    print("\\nPLAYER ANDROID LIFECYCLE VALIDATION FAILED:")
+    for name in failed_player_app_lifecycle_checks:
+        print(f"  - {name}")
+    sys.exit(1)
+print(f"Player Android lifecycle validation passed: {len(player_app_lifecycle_checks)} checks.")
+
+survival_app_lifecycle_checks = {
+    "survival stats track pause and focus independently":
+        "private bool applicationPaused;" in survival
+        and "private bool applicationUnfocused;" in survival
+        and "applicationPaused || applicationUnfocused" in survival,
+    "survival update exits before changing hunger thirst or stamina while backgrounded":
+        survival.index("if (applicationPaused || applicationUnfocused) return;")
+        < survival.index("Hunger = Mathf.Max(0f, Hunger - 0.045f * delta);"),
+    "survival stats wait two frames after returning to the foreground":
+        "if (hasFocus) resumeGraceFrames = 2;" in survival
+        and "if (!paused) resumeGraceFrames = 2;" in survival
+        and "if (resumeGraceFrames > 0)" in survival,
+}
+failed_survival_app_lifecycle_checks = [
+    name for name, passed in survival_app_lifecycle_checks.items() if not passed
+]
+if failed_survival_app_lifecycle_checks:
+    print("\\nSURVIVAL ANDROID LIFECYCLE VALIDATION FAILED:")
+    for name in failed_survival_app_lifecycle_checks:
+        print(f"  - {name}")
+    sys.exit(1)
+print(f"Survival Android lifecycle validation passed: {len(survival_app_lifecycle_checks)} checks.")
+
+
 # Cached obstacle detours must be refreshed if they point away from a changed goal.
 infected_goal_steering_checks = {
     "steering normalizes the current goal direction once":
