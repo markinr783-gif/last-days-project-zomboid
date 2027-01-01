@@ -191,7 +191,7 @@ namespace LastDays
             statusPanel.GetComponent<Image>().raycastTarget = false;
             RectTransform statusAccent = MakePanel(gameplaySafeAreaRoot, "Status Accent", new Vector2(0, 1), new Vector2(0, 1),
                 new Vector2(7, -104), new Vector2(5, 192), new Color(0.72f, 0.31f, 0.14f, 0.95f));
-            statusAccent.SetAsFirstSibling();
+            // Keep the accent above its panel background but below the status text.
             statusAccent.GetComponent<Image>().raycastTarget = false;
             statusText = MakeText(gameplaySafeAreaRoot, "STATUS", new Vector2(0, 1), new Vector2(0, 1),
                 new Vector2(22, -22), new Vector2(400, 158), 25, TextAnchor.UpperLeft);
