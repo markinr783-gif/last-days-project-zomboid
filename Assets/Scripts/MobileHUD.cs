@@ -1600,6 +1600,8 @@ namespace LastDays
 
     public sealed class VirtualJoystick : MonoBehaviour, IPointerDownHandler, IDragHandler, IPointerUpHandler
     {
+        private Texture2D circleTexture;
+        private Sprite circleSprite;
         private RectTransform background;
         private RectTransform knob;
         private int activePointerId = int.MinValue;
