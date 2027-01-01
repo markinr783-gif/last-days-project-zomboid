@@ -2207,8 +2207,9 @@ bootstrap_app_lifecycle_checks = {
     "bootstrap records Android pause and focus independently":
         "private bool applicationPaused;" in bootstrap
         and "private bool applicationUnfocused;" in bootstrap
+        and "applicationPaused = paused;" in bootstrap
         and "applicationUnfocused = !hasFocus;" in bootstrap
-        and "applicationPaused || applicationUnfocused" in bootstrap,
+        and "!applicationPaused && !applicationUnfocused" in bootstrap,
     "bootstrap preserves a checkpoint when pause or focus is lost":
         "if (paused) SaveGame();" in bootstrap
         and "if (!hasFocus) SaveGame();" in bootstrap,
