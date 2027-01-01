@@ -113,6 +113,8 @@ namespace LastDays
         private string appearanceRebuildFailure = "";
         private string worldStartupStage = "создание интерфейса";
         private bool sessionStarted;
+        private bool applicationPaused;
+        private bool applicationUnfocused;
         private float saveTimer;
         private Vector3 recentNoisePosition;
         private float recentNoiseRadius;
@@ -226,14 +228,15 @@ namespace LastDays
 
         private void OnApplicationPause(bool paused)
         {
+            applicationPaused = paused;
             if (paused) SaveGame();
         }
 
-        // Some Android interruptions report focus loss before (or without) a
-        // pause callback. Save on both lifecycle paths so the last checkpoint
-        // survives app switching, system overlays and incoming interruptions.
+        // Keep pause and focus independent: Android may deliver them in either
+        // order, or report focus loss without pausing the process.
         private void OnApplicationFocus(bool hasFocus)
         {
+            applicationUnfocused = !hasFocus;
             if (!hasFocus) SaveGame();
         }
 
@@ -253,7 +256,10 @@ namespace LastDays
 
         private void Update()
         {
-            if (Time.timeScale > 0f && sessionStarted)
+            // Checkpoint immediately on background transitions, then suspend
+            // periodic disk writes until both lifecycle signals confirm resume.
+            if (!applicationPaused && !applicationUnfocused &&
+                Time.timeScale > 0f && sessionStarted)
             {
                 saveTimer += Time.deltaTime;
                 if (saveTimer >= 20f) { saveTimer = 0f; SaveGame(); }
