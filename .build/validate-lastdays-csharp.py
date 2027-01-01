@@ -2005,8 +2005,10 @@ hud_presentation_checks = {
         and "image.type = Image.Type.Sliced;" in mobile_hud
         and "Destroy(hudPanelSprite);" in mobile_hud
         and "Destroy(hudPanelTexture);" in mobile_hud,
-    "joystick uses a real circular visual rather than square primitive UI":
-        "private void EnsureCircleSprite()" in mobile_hud
+    "joystick owns the circle sprite and texture fields it uses":
+        "private Texture2D circleTexture;" in mobile_hud
+        and "private Sprite circleSprite;" in mobile_hud
+        and "private void EnsureCircleSprite()" in mobile_hud
         and "backgroundImage.sprite = circleSprite;" in mobile_hud
         and "image.sprite = circleSprite;" in mobile_hud
         and "knob.sizeDelta = new Vector2(86, 86);" in mobile_hud,
