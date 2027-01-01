@@ -33,6 +33,7 @@ namespace LastDays
         private Texture2D hudPanelTexture;
         private bool menuVisible;
         private bool characterEditorVisible;
+        private float nextStatusRefreshAt;
         private bool settingsVisible;
         private string startFailureMessage = "";
         private bool startInProgress;
@@ -284,7 +285,13 @@ namespace LastDays
             if (characterEditorVisible && characterPreviewRoot != null)
                 characterPreviewRoot.transform.Rotate(0f, 22f * Mathf.Clamp(Time.unscaledDeltaTime, 0f, 0.1f), 0f, Space.World);
 
-            // Cache Unity-owned scene references once per frame. A partially built
+            // Status values and navigation hints do not need a full string rebuild
+            // every render frame. Refresh them at 10 Hz while keeping safe-area
+            // tracking and the rotating character preview frame-responsive.
+            if (Time.unscaledTime < nextStatusRefreshAt) return;
+            nextStatusRefreshAt = Time.unscaledTime + 0.1f;
+
+            // Cache Unity-owned scene references once per refresh. A partially built
             // HUD must not throw while the fallback IMGUI menu is still usable.
             GameBootstrap bootstrap = GameBootstrap.Instance;
             if (bootstrap == null) return;
