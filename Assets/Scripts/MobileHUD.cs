@@ -25,6 +25,10 @@ namespace LastDays
         private Text waterLabel;
         private Text medkitLabel;
         private Text cameraModeLabel;
+        private GUIStyle gameplayButtonStyle;
+        private GUIStyle gameplayLabelStyle;
+        private GUIStyle gameplayHeadingStyle;
+        private GUIStyle gameplayMapTitleStyle;
         private bool menuVisible;
         private bool characterEditorVisible;
         private bool settingsVisible;
@@ -131,7 +135,8 @@ namespace LastDays
         {
             menuVisible = true;
             Time.timeScale = 0f;
-            if (runtimeUiFont == null) runtimeUiFont = Font.CreateDynamicFontFromOSFont(new[] { "Roboto", "Arial", "Noto Sans" }, 32);
+            // Prefer the clean system UI typefaces, with cross-platform fallbacks.
+            if (runtimeUiFont == null) runtimeUiFont = Font.CreateDynamicFontFromOSFont(new[] { "Segoe UI", "Roboto", "Noto Sans", "Arial" }, 28);
             Debug.Log("[LastDays] Mobile HUD initializing; fallback main menu enabled.");
             MoveInput = Vector2.zero;
             SprintHeld = false;
@@ -177,31 +182,52 @@ namespace LastDays
                 touchModule = eventSystem.gameObject.AddComponent<StandaloneInputModule>();
             touchModule.enabled = true;
 
-            statusText = MakeText(gameplaySafeAreaRoot, "STATUS", new Vector2(0, 1), new Vector2(0, 1), new Vector2(28, -25), new Vector2(560, 210), 28, TextAnchor.UpperLeft);
-            objectiveText = MakeText(gameplaySafeAreaRoot, "OBJECTIVE", new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -28), new Vector2(900, 125), 28, TextAnchor.UpperCenter);
-            messageText = MakeText(gameplaySafeAreaRoot, "MESSAGE", new Vector2(0.5f, 0.72f), new Vector2(0.5f, 0.72f), Vector2.zero, new Vector2(1000, 80), 34, TextAnchor.MiddleCenter);
-            subtitleText = MakeText(gameplaySafeAreaRoot, "CINEMATIC SUBTITLES", new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 105), new Vector2(1500, 118), 34, TextAnchor.MiddleCenter);
+            RectTransform statusPanel = MakePanel(gameplaySafeAreaRoot, "Status Panel", new Vector2(0, 1), new Vector2(0, 1),
+                new Vector2(190, -94), new Vector2(380, 168), new Color(0.025f, 0.04f, 0.035f, 0.58f));
+            statusPanel.SetAsFirstSibling();
+            statusPanel.GetComponent<Image>().raycastTarget = false;
+            statusText = MakeText(gameplaySafeAreaRoot, "STATUS", new Vector2(0, 1), new Vector2(0, 1), new Vector2(20, -18), new Vector2(350, 145), 21, TextAnchor.UpperLeft);
+            statusText.color = new Color(0.91f, 0.94f, 0.88f, 1f);
+
+            RectTransform objectivePanel = MakePanel(gameplaySafeAreaRoot, "Objective Panel", new Vector2(0.5f, 1), new Vector2(0.5f, 1),
+                new Vector2(0, -18), new Vector2(760, 72), new Color(0.025f, 0.04f, 0.035f, 0.48f));
+            objectivePanel.SetAsFirstSibling();
+            objectivePanel.GetComponent<Image>().raycastTarget = false;
+            objectiveText = MakeText(gameplaySafeAreaRoot, "OBJECTIVE", new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -22), new Vector2(720, 60), 22, TextAnchor.MiddleCenter);
+            objectiveText.color = new Color(0.98f, 0.96f, 0.86f, 1f);
+
+            messageText = MakeText(gameplaySafeAreaRoot, "MESSAGE", new Vector2(0.5f, 0.72f), new Vector2(0.5f, 0.72f), Vector2.zero, new Vector2(900, 72), 29, TextAnchor.MiddleCenter);
+            subtitleText = MakeText(gameplaySafeAreaRoot, "CINEMATIC SUBTITLES", new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 86), new Vector2(1320, 92), 28, TextAnchor.MiddleCenter);
             subtitleText.color = new Color(1f, 0.96f, 0.84f, 1f);
             subtitleText.gameObject.AddComponent<Shadow>().effectColor = new Color(0f, 0f, 0f, 0.95f);
             subtitleText.gameObject.AddComponent<Outline>().effectColor = new Color(0f, 0f, 0f, 0.9f);
             subtitleText.text = "";
 
-            RectTransform stick = MakePanel(gameplaySafeAreaRoot, "Movement Joystick", new Vector2(0, 0), new Vector2(0, 0), new Vector2(175, 170), new Vector2(280, 280), new Color(0.04f, 0.06f, 0.07f, 0.42f));
+            RectTransform stick = MakePanel(gameplaySafeAreaRoot, "Movement Joystick", new Vector2(0, 0), new Vector2(0, 0),
+                new Vector2(145, 145), new Vector2(236, 236), new Color(0.04f, 0.06f, 0.07f, 0.34f));
             VirtualJoystick joystick = stick.gameObject.AddComponent<VirtualJoystick>();
             joystick.Initialize();
-            MakeButton(gameplaySafeAreaRoot, "ATTACK", new Vector2(1, 0), new Vector2(1, 0), new Vector2(-175, 180), new Vector2(230, 150), () => GameBootstrap.Instance?.Player?.Attack(), new Color(0.55f, 0.12f, 0.10f, 0.9f), 32);
-            Button sprint = MakeButton(gameplaySafeAreaRoot, "RUN", new Vector2(1, 0), new Vector2(1, 0), new Vector2(-420, 150), new Vector2(180, 115), ToggleSprint, new Color(0.13f, 0.20f, 0.24f, 0.9f), 27);
+
+            MakeButton(gameplaySafeAreaRoot, "УДАР", new Vector2(1, 0), new Vector2(1, 0), new Vector2(-105, 100), new Vector2(154, 92),
+                () => GameBootstrap.Instance?.Player?.Attack(), new Color(0.43f, 0.13f, 0.12f, 0.88f), 20);
+            Button sprint = MakeButton(gameplaySafeAreaRoot, "БЕГ", new Vector2(1, 0), new Vector2(1, 0), new Vector2(-278, 92), new Vector2(122, 70),
+                ToggleSprint, new Color(0.12f, 0.19f, 0.22f, 0.88f), 17);
             sprintLabel = sprint.GetComponentInChildren<Text>();
-            Button eat = MakeButton(gameplaySafeAreaRoot, "ЕДА 0", new Vector2(1, 0), new Vector2(1, 0), new Vector2(-650, 150), new Vector2(145, 100), Eat, new Color(0.30f, 0.24f, 0.10f, 0.92f), 21);
+            Button eat = MakeButton(gameplaySafeAreaRoot, "ЕДА 0", new Vector2(1, 0), new Vector2(1, 0), new Vector2(-414, 92), new Vector2(108, 58),
+                Eat, new Color(0.25f, 0.21f, 0.11f, 0.90f), 14);
             foodLabel = eat.GetComponentInChildren<Text>();
-            Button drink = MakeButton(gameplaySafeAreaRoot, "ВОДА 0", new Vector2(1, 0), new Vector2(1, 0), new Vector2(-815, 150), new Vector2(145, 100), Drink, new Color(0.08f, 0.28f, 0.38f, 0.92f), 19);
+            Button drink = MakeButton(gameplaySafeAreaRoot, "ВОДА 0", new Vector2(1, 0), new Vector2(1, 0), new Vector2(-532, 92), new Vector2(108, 58),
+                Drink, new Color(0.08f, 0.24f, 0.32f, 0.90f), 14);
             waterLabel = drink.GetComponentInChildren<Text>();
-            Button medkit = MakeButton(gameplaySafeAreaRoot, "АПТЕЧКА 0", new Vector2(1, 0), new Vector2(1, 0), new Vector2(-980, 150), new Vector2(155, 100), UseMedkit, new Color(0.27f, 0.30f, 0.27f, 0.92f), 17);
+            Button medkit = MakeButton(gameplaySafeAreaRoot, "АПТЕКА 0", new Vector2(1, 0), new Vector2(1, 0), new Vector2(-650, 92), new Vector2(112, 58),
+                UseMedkit, new Color(0.20f, 0.25f, 0.22f, 0.90f), 13);
             medkitLabel = medkit.GetComponentInChildren<Text>();
             MakeLookPad(gameplaySafeAreaRoot);
-            Button sneak = MakeButton(gameplaySafeAreaRoot, "ТИХО", new Vector2(1, 0), new Vector2(1, 0), new Vector2(-420, 300), new Vector2(180, 105), ToggleSneak, new Color(0.16f, 0.25f, 0.18f, 0.92f), 22);
+            Button sneak = MakeButton(gameplaySafeAreaRoot, "ТИШЕ", new Vector2(1, 0), new Vector2(1, 0), new Vector2(-278, 174), new Vector2(122, 60),
+                ToggleSneak, new Color(0.13f, 0.23f, 0.17f, 0.90f), 16);
             stealthLabel = sneak.GetComponentInChildren<Text>();
-            Button cameraMode = MakeButton(gameplaySafeAreaRoot, "ИЗОМЕТРИЯ", new Vector2(1, 1), new Vector2(1, 1), new Vector2(-155, -265), new Vector2(245, 90), ToggleCameraMode, new Color(0.12f, 0.20f, 0.24f, 0.9f), 22);
+            Button cameraMode = MakeButton(gameplaySafeAreaRoot, "ИЗОМЕТРИЯ", new Vector2(1, 1), new Vector2(1, 1), new Vector2(-105, -264), new Vector2(174, 52),
+                ToggleCameraMode, new Color(0.10f, 0.17f, 0.20f, 0.90f), 14);
             cameraModeLabel = cameraMode.GetComponentInChildren<Text>();
             SetMessage("РИВЕРТОН • ДЕНЬ 1\nНайди припасы и выйди на связь.");
             BuildMainMenu();
@@ -1029,76 +1055,154 @@ namespace LastDays
             GUI.color = Color.white;
         }
 
+        private void EnsureGameplayGuiStyles(float scale)
+        {
+            if (gameplayButtonStyle == null) gameplayButtonStyle = new GUIStyle(GUI.skin.button);
+            if (gameplayLabelStyle == null) gameplayLabelStyle = new GUIStyle(GUI.skin.label);
+            if (gameplayHeadingStyle == null) gameplayHeadingStyle = new GUIStyle(GUI.skin.label);
+            if (gameplayMapTitleStyle == null) gameplayMapTitleStyle = new GUIStyle(GUI.skin.label);
+
+            Font font = runtimeUiFont != null ? runtimeUiFont : GUI.skin.font;
+            gameplayButtonStyle.font = font;
+            gameplayButtonStyle.fontSize = Mathf.Clamp(Mathf.RoundToInt(14f * scale), 11, 15);
+            gameplayButtonStyle.fontStyle = FontStyle.Normal;
+            gameplayButtonStyle.alignment = TextAnchor.MiddleCenter;
+            gameplayButtonStyle.wordWrap = false;
+            gameplayButtonStyle.clipping = TextClipping.Clip;
+            gameplayButtonStyle.padding = new RectOffset(4, 4, 2, 2);
+            gameplayButtonStyle.normal.textColor = new Color(0.94f, 0.96f, 0.91f, 1f);
+            gameplayButtonStyle.hover.textColor = Color.white;
+            gameplayButtonStyle.active.textColor = Color.white;
+
+            gameplayLabelStyle.font = font;
+            gameplayLabelStyle.fontSize = Mathf.Clamp(Mathf.RoundToInt(15f * scale), 11, 16);
+            gameplayLabelStyle.fontStyle = FontStyle.Normal;
+            gameplayLabelStyle.alignment = TextAnchor.MiddleLeft;
+            gameplayLabelStyle.wordWrap = true;
+            gameplayLabelStyle.normal.textColor = new Color(0.91f, 0.94f, 0.88f, 1f);
+
+            gameplayHeadingStyle.font = font;
+            gameplayHeadingStyle.fontSize = Mathf.Clamp(Mathf.RoundToInt(20f * scale), 14, 21);
+            gameplayHeadingStyle.fontStyle = FontStyle.Bold;
+            gameplayHeadingStyle.alignment = TextAnchor.MiddleLeft;
+            gameplayHeadingStyle.normal.textColor = new Color(0.98f, 0.96f, 0.88f, 1f);
+
+            gameplayMapTitleStyle.font = font;
+            gameplayMapTitleStyle.fontSize = Mathf.Clamp(Mathf.RoundToInt(12f * scale), 10, 13);
+            gameplayMapTitleStyle.fontStyle = FontStyle.Bold;
+            gameplayMapTitleStyle.alignment = TextAnchor.MiddleLeft;
+            gameplayMapTitleStyle.normal.textColor = new Color(0.91f, 0.93f, 0.86f, 1f);
+        }
+
         private void DrawGameplayOverlay()
         {
             GUI.depth = 5;
+            Rect safeArea = GetSafeAreaRect();
+            float scale = Mathf.Clamp(safeArea.height / 900f, 0.62f, 1f);
+            EnsureGameplayGuiStyles(scale);
+
+            float safeTop = Screen.height - safeArea.yMax;
+            float safeBottom = Screen.height - safeArea.yMin;
+            float right = safeArea.xMax - 14f * scale;
             SearchableContainer nearbyContainer = SearchableContainer.Nearby;
             WorldPickup nearbyPickup = WorldPickup.Nearby;
-            if (nearbyContainer != null)
+
+            if (nearbyContainer != null || nearbyPickup != null)
             {
-                GUIStyle searchHint = new GUIStyle(GUI.skin.label)
+                string hint = nearbyContainer != null
+                    ? "ОБЫСКАТЬ: " + nearbyContainer.DisplayName
+                    : "РЯДОМ: " + nearbyPickup.DisplayName;
+                float hintWidth = Mathf.Min(320f * scale, safeArea.width * 0.46f);
+                float hintY = safeBottom - 104f * scale;
+                GUI.Label(new Rect(right - hintWidth, hintY, hintWidth, 26f * scale), hint, gameplayLabelStyle);
+                if (GUI.Button(new Rect(right - 142f * scale, safeBottom - 72f * scale,
+                    142f * scale, 42f * scale), nearbyContainer != null ? "ОБЫСКАТЬ" : "ПОДОБРАТЬ", gameplayButtonStyle))
                 {
-                    fontSize = Mathf.Clamp(Mathf.RoundToInt(Screen.height * 0.026f), 16, 25),
-                    fontStyle = FontStyle.Bold,
-                    alignment = TextAnchor.MiddleCenter,
-                    normal = { textColor = Color.white }
-                };
-                GUI.Label(new Rect(Screen.width - 390f, Screen.height - 155f, 360f, 34f),
-                    "ОБЫСКАТЬ: " + nearbyContainer.DisplayName, searchHint);
-                if (GUI.Button(new Rect(Screen.width - 300f, Screen.height - 112f, 190f, 66f), "ОБЫСКАТЬ"))
-                    SearchableContainer.TrySearchNearby();
+                    if (nearbyContainer != null) SearchableContainer.TrySearchNearby();
+                    else WorldPickup.TryCollectNearby();
+                }
             }
-            else if (nearbyPickup != null)
-            {
-                GUIStyle pickupHint = new GUIStyle(GUI.skin.label)
-                {
-                    fontSize = Mathf.Clamp(Mathf.RoundToInt(Screen.height * 0.026f), 16, 25),
-                    fontStyle = FontStyle.Bold,
-                    alignment = TextAnchor.MiddleCenter,
-                    normal = { textColor = Color.white }
-                };
-                GUI.Label(new Rect(Screen.width - 390f, Screen.height - 155f, 360f, 34f),
-                    "РЯДОМ: " + nearbyPickup.DisplayName, pickupHint);
-                if (GUI.Button(new Rect(Screen.width - 300f, Screen.height - 112f, 190f, 66f), "ПОДОБРАТЬ"))
-                    WorldPickup.TryCollectNearby();
-            }
-            if (GUI.Button(new Rect(Screen.width - 92f, 174f, 78f, 48f), "НАСТР.")) settingsVisible = !settingsVisible;
-            if (GUI.Button(new Rect(Screen.width - 220f, 174f, 118f, 42f), "КАРТА")) minimapVisible = !minimapVisible;
-            if (GUI.Button(new Rect(Screen.width - 340f, 174f, 108f, 42f), inventoryVisible ? "ЗАКРЫТЬ" : "РЮКЗАК")) inventoryVisible = !inventoryVisible;
+
+            float mapWidth = Mathf.Clamp(190f * scale, 148f, 190f);
+            float mapHeight = mapWidth * 0.72f;
+            Rect map = new Rect(right - mapWidth, safeTop + 12f * scale, mapWidth, mapHeight);
             if (minimapVisible && GameBootstrap.Instance != null && GameBootstrap.Instance.Player != null)
             {
-                Rect map = new Rect(Screen.width - 220f, 18f, 200f, 150f);
-                GUI.color = new Color(0.025f, 0.04f, 0.04f, 0.88f); GUI.DrawTexture(map, Texture2D.whiteTexture);
+                GUI.color = new Color(0.025f, 0.04f, 0.04f, 0.84f);
+                GUI.DrawTexture(map, Texture2D.whiteTexture);
                 GUI.color = new Color(0.38f, 0.42f, 0.37f, 0.9f);
-                GUI.DrawTexture(new Rect(map.x + 8, map.center.y - 2, map.width - 16, 4), Texture2D.whiteTexture);
-                GUI.DrawTexture(new Rect(map.center.x - 2, map.y + 8, 4, map.height - 16), Texture2D.whiteTexture);
+                GUI.DrawTexture(new Rect(map.x + 8f * scale, map.center.y - 1.5f * scale,
+                    map.width - 16f * scale, 3f * scale), Texture2D.whiteTexture);
+                GUI.DrawTexture(new Rect(map.center.x - 1.5f * scale, map.y + 22f * scale,
+                    3f * scale, map.height - 30f * scale), Texture2D.whiteTexture);
                 Vector2 dot = WorldToMap(GameBootstrap.Instance.Player.transform.position, map);
-                GUI.color = Color.green; GUI.DrawTexture(new Rect(dot.x - 5, dot.y - 5, 10, 10), Texture2D.whiteTexture);
+                GUI.color = new Color(0.42f, 0.88f, 0.58f, 1f);
+                GUI.DrawTexture(new Rect(dot.x - 4f * scale, dot.y - 4f * scale, 8f * scale, 8f * scale), Texture2D.whiteTexture);
                 Vector2 radio = WorldToMap(GameBootstrap.Instance.RadioStationPosition, map);
-                GUI.color = new Color(1f, 0.72f, 0.18f, 1f); GUI.DrawTexture(new Rect(radio.x - 4, radio.y - 4, 8, 8), Texture2D.whiteTexture);
-                GUI.color = Color.white; GUI.Label(new Rect(map.x + 8, map.y + 5, map.width - 16, 20), "РИВЕРТОН");
+                GUI.color = new Color(1f, 0.70f, 0.24f, 1f);
+                GUI.DrawTexture(new Rect(radio.x - 3.5f * scale, radio.y - 3.5f * scale, 7f * scale, 7f * scale), Texture2D.whiteTexture);
+                GUI.color = Color.white;
+                GUI.Label(new Rect(map.x + 9f * scale, map.y + 2f * scale, map.width - 18f * scale, 19f * scale),
+                    "РИВЕРТОН", gameplayMapTitleStyle);
             }
+
+            float gap = 5f * scale;
+            float inventoryWidth = 88f * scale;
+            float mapButtonWidth = 68f * scale;
+            float settingsWidth = 76f * scale;
+            float buttonHeight = 34f * scale;
+            float toolbarWidth = inventoryWidth + mapButtonWidth + settingsWidth + gap * 2f;
+            float toolbarY = map.y + map.height + 7f * scale;
+            Rect inventoryButton = new Rect(right - toolbarWidth, toolbarY, inventoryWidth, buttonHeight);
+            Rect mapButton = new Rect(inventoryButton.xMax + gap, toolbarY, mapButtonWidth, buttonHeight);
+            Rect settingsButton = new Rect(mapButton.xMax + gap, toolbarY, settingsWidth, buttonHeight);
+
+            GUI.color = new Color(0.10f, 0.16f, 0.15f, 0.96f);
+            if (GUI.Button(inventoryButton, inventoryVisible ? "ЗАКРЫТЬ" : "РЮКЗАК", gameplayButtonStyle))
+                inventoryVisible = !inventoryVisible;
+            GUI.color = new Color(0.10f, 0.17f, 0.21f, 0.96f);
+            if (GUI.Button(mapButton, "КАРТА", gameplayButtonStyle))
+                minimapVisible = !minimapVisible;
+            GUI.color = new Color(0.16f, 0.18f, 0.17f, 0.96f);
+            if (GUI.Button(settingsButton, "НАСТР.", gameplayButtonStyle))
+                settingsVisible = !settingsVisible;
+            GUI.color = Color.white;
+
             if (inventoryVisible)
             {
                 SurvivalStats inventory = GameBootstrap.Instance != null ? GameBootstrap.Instance.PlayerStats : null;
-                Rect panel = new Rect(Screen.width * 0.5f - 230f, Screen.height * 0.5f - 190f, 460f, 380f);
+                float panelWidth = Mathf.Min(safeArea.width * 0.84f, 440f * scale);
+                float panelHeight = Mathf.Min(safeArea.height * 0.72f, 350f * scale);
+                Rect panel = new Rect(safeArea.x + (safeArea.width - panelWidth) * 0.5f,
+                    safeTop + (safeArea.height - panelHeight) * 0.5f, panelWidth, panelHeight);
                 GUI.color = new Color(0.025f, 0.04f, 0.045f, 0.97f);
                 GUI.DrawTexture(panel, Texture2D.whiteTexture);
                 GUI.color = Color.white;
-                GUIStyle heading = new GUIStyle(GUI.skin.label) { fontSize = 25, fontStyle = FontStyle.Bold, normal = { textColor = Color.white } };
-                GUIStyle row = new GUIStyle(GUI.skin.label) { fontSize = 20, normal = { textColor = new Color(0.82f, 0.88f, 0.84f) } };
-                GUI.Label(new Rect(panel.x + 24f, panel.y + 18f, 410f, 36f), "РЮКЗАК • СНАРЯЖЕНИЕ", heading);
+                GUI.Label(new Rect(panel.x + 22f * scale, panel.y + 14f * scale,
+                    panel.width - 44f * scale, 34f * scale), "РЮКЗАК • СНАРЯЖЕНИЕ", gameplayHeadingStyle);
                 if (inventory != null)
                 {
-                    GUI.Label(new Rect(panel.x + 28f, panel.y + 78f, 400f, 30f), "Консервы: " + inventory.FoodItems, row);
-                    GUI.Label(new Rect(panel.x + 28f, panel.y + 118f, 400f, 30f), "Бутылки воды: " + inventory.WaterBottles, row);
-                    GUI.Label(new Rect(panel.x + 28f, panel.y + 158f, 400f, 30f), "Аптечки: " + inventory.Medkits, row);
-                    GUI.Label(new Rect(panel.x + 28f, panel.y + 198f, 400f, 30f), "Коробки патронов: " + inventory.AmmoBoxes, row);
-                    GUI.Label(new Rect(panel.x + 28f, panel.y + 246f, 400f, 28f), "Предметов: " + (inventory.FoodItems + inventory.WaterBottles + inventory.Medkits + inventory.AmmoBoxes), row);
+                    float rowY = panel.y + 68f * scale;
+                    string[] inventoryRows =
+                    {
+                        "Консервы: " + inventory.FoodItems,
+                        "Бутылки воды: " + inventory.WaterBottles,
+                        "Аптечки: " + inventory.Medkits,
+                        "Коробки патронов: " + inventory.AmmoBoxes,
+                        "Предметов: " + (inventory.FoodItems + inventory.WaterBottles + inventory.Medkits + inventory.AmmoBoxes)
+                    };
+                    for (int i = 0; i < inventoryRows.Length; i++)
+                        GUI.Label(new Rect(panel.x + 26f * scale, rowY + i * 34f * scale,
+                            panel.width - 52f * scale, 28f * scale), inventoryRows[i], gameplayLabelStyle);
                 }
-                GUI.Label(new Rect(panel.x + 28f, panel.y + 286f, 400f, 46f), "Используй кнопки ЕДА, ВОДА и АПТЕЧКА на экране.", row);
-                if (GUI.Button(new Rect(panel.x + 145f, panel.y + 330f, 170f, 38f), "ЗАКРЫТЬ")) inventoryVisible = false;
+                GUI.Label(new Rect(panel.x + 26f * scale, panel.y + panel.height - 68f * scale,
+                    panel.width - 52f * scale, 32f * scale),
+                    "Предметы можно быстро использовать кнопками внизу экрана.", gameplayLabelStyle);
+                if (GUI.Button(new Rect(panel.center.x - 72f * scale, panel.yMax - 46f * scale,
+                    144f * scale, 32f * scale), "ЗАКРЫТЬ", gameplayButtonStyle))
+                    inventoryVisible = false;
             }
+
             if (settingsVisible) DrawGraphicsSettings();
             GUI.color = Color.white;
         }
@@ -1357,8 +1461,11 @@ namespace LastDays
             Text text = go.AddComponent<Text>();
             text.font = runtimeUiFont != null ? runtimeUiFont : Resources.GetBuiltinResource<Font>("Arial.ttf");
             text.fontSize = fontSize; text.color = Color.white; text.alignment = alignment;
-            text.fontStyle = FontStyle.Bold; text.horizontalOverflow = HorizontalWrapMode.Wrap;
-            text.verticalOverflow = VerticalWrapMode.Overflow;
+            text.fontStyle = FontStyle.Normal; text.horizontalOverflow = HorizontalWrapMode.Wrap;
+            text.verticalOverflow = VerticalWrapMode.Truncate;
+            text.resizeTextForBestFit = true;
+            text.resizeTextMinSize = Mathf.Max(12, fontSize - 5);
+            text.resizeTextMaxSize = fontSize;
             return text;
         }
 
@@ -1385,6 +1492,12 @@ namespace LastDays
             Text text = textObject.AddComponent<Text>();
             text.font = runtimeUiFont != null ? runtimeUiFont : Resources.GetBuiltinResource<Font>("Arial.ttf"); text.text = label;
             text.fontSize = fontSize; text.fontStyle = FontStyle.Bold; text.alignment = TextAnchor.MiddleCenter; text.color = Color.white;
+            text.resizeTextForBestFit = true;
+            text.resizeTextMinSize = Mathf.Max(10, fontSize - 4);
+            text.resizeTextMaxSize = fontSize;
+            text.horizontalOverflow = HorizontalWrapMode.Wrap;
+            text.verticalOverflow = VerticalWrapMode.Truncate;
+            text.raycastTarget = false;
             return button;
         }
 
@@ -1408,7 +1521,7 @@ namespace LastDays
             GameObject knobObject = new GameObject("Knob");
             knobObject.transform.SetParent(transform, false);
             knob = knobObject.AddComponent<RectTransform>();
-            knob.sizeDelta = new Vector2(105, 105);
+            knob.sizeDelta = new Vector2(86, 86);
             knob.anchorMin = knob.anchorMax = new Vector2(0.5f, 0.5f);
             Image image = knobObject.AddComponent<Image>();
             image.color = new Color(0.8f, 0.86f, 0.88f, 0.72f);
