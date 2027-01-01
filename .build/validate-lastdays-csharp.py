@@ -2035,6 +2035,10 @@ hud_presentation_checks = {
         "float panelWidth = Mathf.Min(safeArea.width * 0.84f, 470f * scale);" in mobile_hud
         and "gameplayHeadingStyle" in mobile_hud
         and "gameplayLabelStyle" in mobile_hud,
+    "sprint and stealth button labels remain localized in gameplay updates":
+        'sprintLabel.text = SprintHeld ? "БЕГ ВКЛ." : "БЕГ";' in mobile_hud
+        and 'stealthLabel.text = SneakHeld ? "СКРЫТНО ✓" : "ТИШЕ";' in mobile_hud
+        and 'SprintHeld ? "WALK" : "RUN"' not in mobile_hud,
 }
 failed_hud_presentation_checks = [
     name for name, passed in hud_presentation_checks.items() if not passed
