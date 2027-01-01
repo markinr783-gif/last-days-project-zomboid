@@ -1973,6 +1973,62 @@ if failed_gameplay_safe_area_checks:
 print(f"Gameplay safe-area validation passed: {len(gameplay_safe_area_checks)} checks.")
 
 
+
+# The gameplay HUD should remain compact, readable and inside the display safe area.
+hud_presentation_checks = {
+    "gameplay HUD prefers modern system fonts with platform fallbacks":
+        'new[] { "Segoe UI", "Roboto", "Noto Sans", "Arial" }' in mobile_hud,
+    "status and objective have restrained translucent backplates":
+        '"Status Panel"' in mobile_hud and '"Objective Panel"' in mobile_hud
+        and "new Color(0.025f, 0.04f, 0.035f, 0.58f)" in mobile_hud
+        and "new Color(0.025f, 0.04f, 0.035f, 0.48f)" in mobile_hud,
+    "status and objective typography is smaller and uses a calmer hierarchy":
+        'new Vector2(350, 145), 21, TextAnchor.UpperLeft' in mobile_hud
+        and 'new Vector2(720, 60), 22, TextAnchor.MiddleCenter' in mobile_hud
+        and "text.fontStyle = FontStyle.Normal;" in mobile_hud,
+    "touch action buttons are materially smaller than the previous oversized controls":
+        'new Vector2(154, 92)' in mobile_hud
+        and 'new Vector2(122, 70)' in mobile_hud
+        and 'new Vector2(108, 58)' in mobile_hud
+        and 'new Vector2(112, 58)' in mobile_hud,
+    "button labels shrink to fit and cannot intercept button pointer events":
+        "text.resizeTextForBestFit = true;" in mobile_hud
+        and "text.resizeTextMinSize = Mathf.Max(10, fontSize - 4);" in mobile_hud
+        and "text.raycastTarget = false;" in mobile_hud,
+    "virtual joystick visuals are reduced with the rest of the controls":
+        "knob.sizeDelta = new Vector2(86, 86);" in mobile_hud,
+    "gameplay overlay caches compact typography styles":
+        all(f"private GUIStyle {name};" in mobile_hud for name in (
+            "gameplayButtonStyle", "gameplayLabelStyle", "gameplayHeadingStyle", "gameplayMapTitleStyle"
+        ))
+        and "private void EnsureGameplayGuiStyles(float scale)" in mobile_hud,
+    "map and toolbar positions are calculated from the safe area":
+        "Rect safeArea = GetSafeAreaRect();" in mobile_hud[
+            mobile_hud.index("private void DrawGameplayOverlay"):
+            mobile_hud.index("private void DrawGraphicsSettings")
+        ]
+        and "float right = safeArea.xMax - 14f * scale;" in mobile_hud
+        and "float safeTop = Screen.height - safeArea.yMax;" in mobile_hud,
+    "map and action toolbar use compact dimensions that scale with the screen":
+        "float mapWidth = Mathf.Clamp(190f * scale, 148f, 190f);" in mobile_hud
+        and "float buttonHeight = 34f * scale;" in mobile_hud
+        and "float settingsWidth = 76f * scale;" in mobile_hud,
+    "inventory panel is responsive and uses the same compact text styles":
+        "float panelWidth = Mathf.Min(safeArea.width * 0.84f, 440f * scale);" in mobile_hud
+        and "gameplayHeadingStyle" in mobile_hud
+        and "gameplayLabelStyle" in mobile_hud,
+}
+failed_hud_presentation_checks = [
+    name for name, passed in hud_presentation_checks.items() if not passed
+]
+if failed_hud_presentation_checks:
+    print("\\nGAMEPLAY HUD PRESENTATION VALIDATION FAILED:")
+    for name in failed_hud_presentation_checks:
+        print(f"  - {name}")
+    sys.exit(1)
+print(f"Gameplay HUD presentation validation passed: {len(hud_presentation_checks)} checks.")
+
+
 # The character editor preview is a real isolated 3D render, not a 2D portrait.
 preview3d_checks = {
     "editor owns a dedicated preview camera and render texture":
