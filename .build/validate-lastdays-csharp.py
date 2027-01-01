@@ -2297,3 +2297,26 @@ if failed_infected_stuck_steering_checks:
         print(f"  - {name}")
     sys.exit(1)
 print(f"Infected stuck-steering validation passed: {len(infected_stuck_steering_checks)} checks.")
+
+# Dense hordes can exceed the initial overlap buffer. Expand the reusable
+# collider buffer before computing crowd separation so nearby infected are not
+# silently omitted in larger groups.
+infected_crowd_buffer_checks = {
+    "crowd separation expands a saturated non-allocating overlap buffer":
+        "Physics.OverlapSphereNonAlloc(center, radius, nearbyInfected" in zombie
+        and "while (count == nearbyInfected.Length && nearbyInfected.Length < 256)" in zombie
+        and "System.Array.Resize(ref nearbyInfected, nearbyInfected.Length * 2);" in zombie,
+    "crowd actor cache grows to match the overlap result":
+        "if (nearbyInfectedActors.Length < count)" in zombie
+        and "System.Array.Resize(ref nearbyInfectedActors, count);" in zombie,
+}
+failed_infected_crowd_buffer_checks = [
+    name for name, passed in infected_crowd_buffer_checks.items() if not passed
+]
+if failed_infected_crowd_buffer_checks:
+    print("\\nINFECTED CROWD BUFFER VALIDATION FAILED:")
+    for name in failed_infected_crowd_buffer_checks:
+        print(f"  - {name}")
+    sys.exit(1)
+print(f"Infected crowd buffer validation passed: {len(infected_crowd_buffer_checks)} checks.")
+
