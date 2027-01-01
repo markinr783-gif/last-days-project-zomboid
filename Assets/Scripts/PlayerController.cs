@@ -29,6 +29,9 @@ namespace LastDays
         private float nextWalkNoiseAt;
         private int movementFingerId = int.MinValue;
         private Vector2 movementFingerOrigin;
+        private bool applicationPaused;
+        private bool applicationUnfocused;
+        private int resumeGraceFrames;
         private Transform leftLegPivot, rightLegPivot, leftArmPivot, rightArmPivot;
         private float animationPhase;
         private static Collider[] attackHits = new Collider[16];
@@ -66,12 +69,16 @@ namespace LastDays
 
         private void OnApplicationPause(bool paused)
         {
+            applicationPaused = paused;
             if (paused) ResetTouchState();
+            else resumeGraceFrames = 2;
         }
 
         private void OnApplicationFocus(bool hasFocus)
         {
+            applicationUnfocused = !hasFocus;
             if (!hasFocus) ResetTouchState();
+            else resumeGraceFrames = 2;
         }
 
         private void ResetTouchState()
@@ -106,6 +113,16 @@ namespace LastDays
 
         private void Update()
         {
+            // Pause player simulation on either mobile lifecycle signal. Android
+            // may change focus before pause (or without pause), so neither signal
+            // may overwrite the other. Two grace frames avoid resume-frame input spikes.
+            if (applicationPaused || applicationUnfocused) return;
+            if (resumeGraceFrames > 0)
+            {
+                resumeGraceFrames--;
+                return;
+            }
+
             // Cache scene-owned references once. The bootstrap can be destroyed
             // during scene transitions, so never dereference the singleton again
             // after the initial validity check.
