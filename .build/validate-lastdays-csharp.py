@@ -1986,7 +1986,9 @@ hud_presentation_checks = {
         '"Status Panel"' in mobile_hud and '"Objective Panel"' in mobile_hud
         and "new Vector2(436, 196)" in mobile_hud
         and "new Vector2(840, 96)" in mobile_hud
-        and "Status Accent" in mobile_hud,
+        and "Status Accent" in mobile_hud
+        and "Keep the accent above its panel background but below the status text." in mobile_hud
+        and "statusAccent.SetAsFirstSibling();" not in mobile_hud,
     "objective panel is fully inset from the top edge":
         "new Vector2(0, -58), new Vector2(840, 96)" in mobile_hud
         and "new Vector2(0, -16), new Vector2(800, 78)" in mobile_hud,
