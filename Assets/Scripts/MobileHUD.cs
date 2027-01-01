@@ -331,8 +331,8 @@ namespace LastDays
                 objectiveText.text = objective;
             }
 
-            if (sprintLabel != null) sprintLabel.text = SprintHeld ? "WALK" : "RUN";
-            if (stealthLabel != null) stealthLabel.text = SneakHeld ? "СКРЫТНО" : "ТИХО";
+            if (sprintLabel != null) sprintLabel.text = SprintHeld ? "БЕГ ВКЛ." : "БЕГ";
+            if (stealthLabel != null) stealthLabel.text = SneakHeld ? "СКРЫТНО ✓" : "ТИШЕ";
             if (foodLabel != null) foodLabel.text = $"ЕДА {stats.FoodItems}";
             if (waterLabel != null) waterLabel.text = $"ВОДА {stats.WaterBottles}";
             if (medkitLabel != null) medkitLabel.text = $"АПТЕЧКА {stats.Medkits}";
