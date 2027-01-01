@@ -1677,7 +1677,7 @@ print(f"Melee overlap validation passed: {len(melee_overlap_checks)} checks.")
 crowd_buffer_checks = {
     "infected neighbour buffer can grow":
         "private Collider[] nearbyInfected = new Collider[12];" in zombie
-        and "while (count == nearbyInfected.Length && nearbyInfected.Length < 96)" in zombie,
+        and "while (count == nearbyInfected.Length && nearbyInfected.Length < 256)" in zombie,
     "crowd overlap retries with a larger reusable buffer":
         "System.Array.Resize(ref nearbyInfected, nearbyInfected.Length * 2);" in zombie
         and zombie.count("Physics.OverlapSphereNonAlloc(center, radius, nearbyInfected,") >= 2,
