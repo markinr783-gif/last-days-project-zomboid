@@ -78,7 +78,7 @@ namespace LastDays
         {
             applicationUnfocused = !hasFocus;
             if (!hasFocus) ResetTouchState();
-            else resumeGraceFrames = 2;
+            if (hasFocus) resumeGraceFrames = 2;
         }
 
         private void ResetTouchState()
