@@ -1645,9 +1645,13 @@ print(f"Mobile movement input validation passed: {len(move_input_checks)} checks
 # Melee overlap queries must not silently lose targets in dense crowds or
 # accidentally treat trigger volumes as physical hit candidates.
 melee_overlap_checks = {
-    "melee overlap buffer can grow when the result set is saturated":
+    "melee overlap buffer can grow to a larger limit when the result set is saturated":
         "private static Collider[] attackHits = new Collider[16];" in player
-        and "while (count == attackHits.Length && attackHits.Length < 128)" in player,
+        and "while (count == attackHits.Length && attackHits.Length < 256)" in player,
+    "melee attack refuses to select a target from a still-saturated maximum buffer":
+        "if (count == attackHits.Length && attackHits.Length >= 256)" in player
+        and player.index("if (count == attackHits.Length && attackHits.Length >= 256)")
+        < player.index("return count;", player.index("if (count == attackHits.Length && attackHits.Length >= 256)")),
     "melee overlap retries after growing the reusable buffer":
         "System.Array.Resize(ref attackHits, attackHits.Length * 2);" in player
         and player.count("Physics.OverlapSphereNonAlloc(origin, radius, attackHits,") >= 2,
