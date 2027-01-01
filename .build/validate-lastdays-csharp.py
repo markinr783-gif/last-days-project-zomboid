@@ -2083,6 +2083,34 @@ if failed_hud_presentation_checks:
     sys.exit(1)
 print(f"Gameplay HUD presentation validation passed: {len(hud_presentation_checks)} checks.")
 
+# The graphics/settings dialog must remain inside validated device cutout insets.
+graphics_settings_method = mobile_hud[
+    mobile_hud.index("private void DrawGraphicsSettings"):
+    mobile_hud.index("private void ApplyGraphicsSettings")
+]
+graphics_settings_safe_area_checks = {
+    "settings dialog reads the validated mobile safe area":
+        "Rect safeArea = GetSafeAreaRect();" in graphics_settings_method,
+    "settings dialog dimensions are constrained by available safe-area dimensions":
+        "safeArea.width * 0.92f" in graphics_settings_method
+        and "safeArea.height * 0.88f" in graphics_settings_method,
+    "settings dialog is centered inside the safe area rather than the full display":
+        "safeArea.x + (safeArea.width - width) * 0.5f" in graphics_settings_method
+        and "safeArea.y + (safeArea.height - height) * 0.5f" in graphics_settings_method
+        and "Screen.width" not in graphics_settings_method,
+}
+failed_graphics_settings_safe_area_checks = [
+    name for name, passed in graphics_settings_safe_area_checks.items() if not passed
+]
+if failed_graphics_settings_safe_area_checks:
+    print("\\nGRAPHICS SETTINGS SAFE-AREA VALIDATION FAILED:")
+    for name in failed_graphics_settings_safe_area_checks:
+        print(f"  - {name}")
+    sys.exit(1)
+print(f"Graphics settings safe-area validation passed: {len(graphics_settings_safe_area_checks)} checks.")
+
+
+
 
 # The character editor preview is a real isolated 3D render, not a 2D portrait.
 preview3d_checks = {
