@@ -1859,6 +1859,25 @@ print(f"Session start diagnostics validation passed: {len(session_start_checks)}
 hud_update_start = mobile_hud.index("private void Update()")
 hud_update_end = mobile_hud.index("public void SetSubtitle", hud_update_start)
 hud_update_method = mobile_hud[hud_update_start:hud_update_end]
+hud_refresh_checks = {
+    "HUD status refresh is throttled independently of per-frame safe-area tracking":
+        "UpdateGameplaySafeArea();" in hud_update_method
+        and "if (Time.unscaledTime < nextStatusRefreshAt) return;" in hud_update_method
+        and "nextStatusRefreshAt = Time.unscaledTime + 0.1f;" in hud_update_method,
+    "character preview remains frame-responsive before the status refresh throttle":
+        hud_update_method.index("characterPreviewRoot.transform.Rotate") <
+        hud_update_method.index("if (Time.unscaledTime < nextStatusRefreshAt) return;"),
+}
+failed_hud_refresh_checks = [
+    name for name, passed in hud_refresh_checks.items() if not passed
+]
+if failed_hud_refresh_checks:
+    print("\\nHUD REFRESH VALIDATION FAILED:")
+    for name in failed_hud_refresh_checks:
+        print(f"  - {name}")
+    sys.exit(1)
+print(f"HUD refresh validation passed: {len(hud_refresh_checks)} checks.")
+
 hud_partial_init_checks = {
     "HUD caches the game bootstrap once instead of repeatedly dereferencing the singleton":
         hud_update_method.count("GameBootstrap.Instance") == 1
