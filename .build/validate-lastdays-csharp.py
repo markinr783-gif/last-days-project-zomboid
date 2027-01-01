@@ -2199,6 +2199,30 @@ if failed_player_app_lifecycle_checks:
     sys.exit(1)
 print(f"Player Android lifecycle validation passed: {len(player_app_lifecycle_checks)} checks.")
 
+bootstrap_app_lifecycle_checks = {
+    "bootstrap records Android pause and focus independently":
+        "private bool applicationPaused;" in bootstrap
+        and "private bool applicationUnfocused;" in bootstrap
+        and "applicationUnfocused = !hasFocus;" in bootstrap
+        and "applicationPaused || applicationUnfocused" in bootstrap,
+    "bootstrap preserves a checkpoint when pause or focus is lost":
+        "if (paused) SaveGame();" in bootstrap
+        and "if (!hasFocus) SaveGame();" in bootstrap,
+    "periodic PlayerPrefs writes stop while either lifecycle signal is inactive":
+        "if (!applicationPaused && !applicationUnfocused" in bootstrap
+        and bootstrap.index("if (!applicationPaused && !applicationUnfocused")
+        < bootstrap.index("saveTimer += Time.deltaTime;"),
+}
+failed_bootstrap_app_lifecycle_checks = [
+    name for name, passed in bootstrap_app_lifecycle_checks.items() if not passed
+]
+if failed_bootstrap_app_lifecycle_checks:
+    print("\\nBOOTSTRAP ANDROID LIFECYCLE VALIDATION FAILED:")
+    for name in failed_bootstrap_app_lifecycle_checks:
+        print(f"  - {name}")
+    sys.exit(1)
+print(f"Bootstrap Android lifecycle validation passed: {len(bootstrap_app_lifecycle_checks)} checks.")
+
 survival_app_lifecycle_checks = {
     "survival stats track pause and focus independently":
         "private bool applicationPaused;" in survival
