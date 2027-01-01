@@ -16,6 +16,9 @@ namespace LastDays
 
         [SerializeField] private float staminaRecoveryDelay = 0.8f;
         private float staminaRecoveryAt;
+        private bool applicationPaused;
+        private bool applicationUnfocused;
+        private int resumeGraceFrames;
 
         private void Awake()
         {
@@ -25,8 +28,30 @@ namespace LastDays
             staminaRecoveryDelay = Mathf.Clamp(staminaRecoveryDelay, 0f, 10f);
         }
 
+        private void OnApplicationPause(bool paused)
+        {
+            applicationPaused = paused;
+            if (!paused) resumeGraceFrames = 2;
+        }
+
+        private void OnApplicationFocus(bool hasFocus)
+        {
+            applicationUnfocused = !hasFocus;
+            if (hasFocus) resumeGraceFrames = 2;
+        }
+
         private void Update()
         {
+            // Do not consume hunger, thirst or stamina while the app is hidden
+            // behind a system overlay or in the background. Pause and focus are
+            // independent on Android; wait for both signals before simulating again.
+            if (applicationPaused || applicationUnfocused) return;
+            if (resumeGraceFrames > 0)
+            {
+                resumeGraceFrames--;
+                return;
+            }
+
             // Keep every live stat finite and within its gameplay range. This
             // also repairs invalid values introduced by damaged runtime state.
             Health = ClampFinite(Health, 100f);
