@@ -1308,10 +1308,17 @@ namespace LastDays
 
         private void DrawGraphicsSettings()
         {
-            float scale = Mathf.Clamp(Screen.height / 900f, 0.58f, 1f);
-            float width = Mathf.Min(Screen.width * 0.92f, 590f * scale);
-            float height = Mathf.Min(Screen.height * 0.88f, 520f * scale);
-            Rect panel = new Rect((Screen.width - width) * 0.5f, (Screen.height - height) * 0.5f, width, height);
+            // Keep the settings dialog inside the same validated display area as
+            // the gameplay HUD so cutouts, rounded corners and gesture insets
+            // cannot cover controls or make the close button unreachable.
+            Rect safeArea = GetSafeAreaRect();
+            float scale = Mathf.Clamp(safeArea.height / 900f, 0.58f, 1f);
+            float width = Mathf.Min(safeArea.width * 0.92f, 590f * scale);
+            float height = Mathf.Min(safeArea.height * 0.88f, 520f * scale);
+            Rect panel = new Rect(
+                safeArea.x + (safeArea.width - width) * 0.5f,
+                safeArea.y + (safeArea.height - height) * 0.5f,
+                width, height);
             GUI.color = new Color(0.018f, 0.03f, 0.035f, 0.98f);
             GUI.DrawTexture(panel, Texture2D.whiteTexture);
             GUI.color = Color.white;
