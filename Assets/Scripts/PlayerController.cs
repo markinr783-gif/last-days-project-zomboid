@@ -417,12 +417,17 @@ namespace LastDays
 
             // Dense crowds can exceed the initial mobile-friendly buffer. Grow it
             // only when saturated, then reuse the larger array on later attacks.
-            while (count == attackHits.Length && attackHits.Length < 128)
+            while (count == attackHits.Length && attackHits.Length < 256)
             {
                 System.Array.Resize(ref attackHits, attackHits.Length * 2);
                 count = Physics.OverlapSphereNonAlloc(origin, radius, attackHits,
                     Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
             }
+
+            // A still-saturated maximum buffer cannot prove that every nearby
+            // collider was returned. Do not pick an arbitrary partial hit list.
+            if (count == attackHits.Length && attackHits.Length >= 256)
+                return 0;
             return count;
         }
 
