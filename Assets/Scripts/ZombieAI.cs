@@ -424,7 +424,7 @@ namespace LastDays
 
             // A dense horde can contain more neighbours than the initial
             // allocation. Expand only on saturation and reuse the buffer.
-            while (count == nearbyInfected.Length && nearbyInfected.Length < 96)
+            while (count == nearbyInfected.Length && nearbyInfected.Length < 256)
             {
                 System.Array.Resize(ref nearbyInfected, nearbyInfected.Length * 2);
                 count = Physics.OverlapSphereNonAlloc(center, radius, nearbyInfected,
