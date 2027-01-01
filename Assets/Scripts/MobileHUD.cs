@@ -460,12 +460,29 @@ namespace LastDays
         // reports an invalid safe area (for example during early startup).
         private static Rect GetSafeAreaRect()
         {
+            float screenWidth = Mathf.Max(1f, Screen.width);
+            float screenHeight = Mathf.Max(1f, Screen.height);
             Rect safeArea = Screen.safeArea;
-            if (safeArea.width <= 0f || safeArea.height <= 0f ||
-                float.IsNaN(safeArea.x) || float.IsNaN(safeArea.y) ||
-                float.IsInfinity(safeArea.width) || float.IsInfinity(safeArea.height))
-                return new Rect(0f, 0f, Screen.width, Screen.height);
-            return safeArea;
+
+            // Some devices briefly report invalid cutout bounds during startup
+            // or rotation. Validate every component before calculating Canvas anchors.
+            if (float.IsNaN(safeArea.x) || float.IsInfinity(safeArea.x) ||
+                float.IsNaN(safeArea.y) || float.IsInfinity(safeArea.y) ||
+                float.IsNaN(safeArea.width) || float.IsInfinity(safeArea.width) ||
+                float.IsNaN(safeArea.height) || float.IsInfinity(safeArea.height) ||
+                safeArea.width <= 0f || safeArea.height <= 0f)
+                return new Rect(0f, 0f, screenWidth, screenHeight);
+
+            // Clamp stale platform rectangles to the current display after rotation
+            // or resolution changes, then recover if the intersection is empty.
+            float xMin = Mathf.Clamp(safeArea.xMin, 0f, screenWidth);
+            float yMin = Mathf.Clamp(safeArea.yMin, 0f, screenHeight);
+            float xMax = Mathf.Clamp(safeArea.xMax, 0f, screenWidth);
+            float yMax = Mathf.Clamp(safeArea.yMax, 0f, screenHeight);
+            if (xMax <= xMin || yMax <= yMin)
+                return new Rect(0f, 0f, screenWidth, screenHeight);
+
+            return Rect.MinMaxRect(xMin, yMin, xMax, yMax);
         }
 
         private void DrawMainMenu(bool showGameOver)
