@@ -1974,47 +1974,63 @@ print(f"Gameplay safe-area validation passed: {len(gameplay_safe_area_checks)} c
 
 
 
-# The gameplay HUD should remain compact, readable and inside the display safe area.
+# The gameplay HUD should remain readable at real Game View and mobile scales.
 hud_presentation_checks = {
     "gameplay HUD prefers modern system fonts with platform fallbacks":
         'new[] { "Segoe UI", "Roboto", "Noto Sans", "Arial" }' in mobile_hud,
-    "status and objective have restrained translucent backplates":
+    "status and objective use translucent rounded panels and a restrained accent":
         '"Status Panel"' in mobile_hud and '"Objective Panel"' in mobile_hud
-        and "new Color(0.025f, 0.04f, 0.035f, 0.58f)" in mobile_hud
-        and "new Color(0.025f, 0.04f, 0.035f, 0.48f)" in mobile_hud,
-    "status and objective typography is smaller and uses a calmer hierarchy":
-        'new Vector2(350, 145), 21, TextAnchor.UpperLeft' in mobile_hud
-        and 'new Vector2(720, 60), 22, TextAnchor.MiddleCenter' in mobile_hud
-        and "text.fontStyle = FontStyle.Normal;" in mobile_hud,
-    "touch action buttons are materially smaller than the previous oversized controls":
-        'new Vector2(154, 92)' in mobile_hud
-        and 'new Vector2(122, 70)' in mobile_hud
-        and 'new Vector2(108, 58)' in mobile_hud
-        and 'new Vector2(112, 58)' in mobile_hud,
+        and "new Vector2(436, 196)" in mobile_hud
+        and "new Vector2(840, 96)" in mobile_hud
+        and "Status Accent" in mobile_hud,
+    "objective panel is fully inset from the top edge":
+        "new Vector2(0, -58), new Vector2(840, 96)" in mobile_hud
+        and "new Vector2(0, -16), new Vector2(800, 78)" in mobile_hud,
+    "status is readable with a concise five-row layout":
+        'new Vector2(400, 158), 25, TextAnchor.UpperLeft' in mobile_hud
+        and 'УБИЙСТВА  {bootstrap.Kills}   •   ПАТРОНЫ' in mobile_hud,
+    "action controls retain practical tap targets rather than becoming tiny":
+        'new Vector2(184, 112)' in mobile_hud
+        and 'new Vector2(146, 86)' in mobile_hud
+        and 'new Vector2(132, 72)' in mobile_hud
+        and 'new Vector2(136, 72)' in mobile_hud,
     "button labels shrink to fit and cannot intercept button pointer events":
         "text.resizeTextForBestFit = true;" in mobile_hud
         and "text.resizeTextMinSize = Mathf.Max(10, fontSize - 4);" in mobile_hud
         and "text.raycastTarget = false;" in mobile_hud,
-    "virtual joystick visuals are reduced with the rest of the controls":
-        "knob.sizeDelta = new Vector2(86, 86);" in mobile_hud,
-    "gameplay overlay caches compact typography styles":
+    "HUD panels use a generated sliced rounded sprite with cleanup":
+        "private Sprite hudPanelSprite;" in mobile_hud
+        and "private Texture2D hudPanelTexture;" in mobile_hud
+        and "private void EnsureHudPanelSprite()" in mobile_hud
+        and "image.type = Image.Type.Sliced;" in mobile_hud
+        and "Destroy(hudPanelSprite);" in mobile_hud
+        and "Destroy(hudPanelTexture);" in mobile_hud,
+    "joystick uses a real circular visual rather than square primitive UI":
+        "private void EnsureCircleSprite()" in mobile_hud
+        and "backgroundImage.sprite = circleSprite;" in mobile_hud
+        and "image.sprite = circleSprite;" in mobile_hud
+        and "knob.sizeDelta = new Vector2(86, 86);" in mobile_hud,
+    "gameplay overlay uses readable shared typography with styled backgrounds":
         all(f"private GUIStyle {name};" in mobile_hud for name in (
             "gameplayButtonStyle", "gameplayLabelStyle", "gameplayHeadingStyle", "gameplayMapTitleStyle"
         ))
-        and "private void EnsureGameplayGuiStyles(float scale)" in mobile_hud,
+        and "private void EnsureGameplayGuiStyles(float scale)" in mobile_hud
+        and "gameplayButtonStyle.normal.background = hudPanelTexture;" in mobile_hud
+        and "gameplayButtonStyle.border = new RectOffset(15, 15, 15, 15);" in mobile_hud,
     "map and toolbar positions are calculated from the safe area":
         "Rect safeArea = GetSafeAreaRect();" in mobile_hud[
             mobile_hud.index("private void DrawGameplayOverlay"):
             mobile_hud.index("private void DrawGraphicsSettings")
         ]
-        and "float right = safeArea.xMax - 14f * scale;" in mobile_hud
+        and "float right = safeArea.xMax - 16f * scale;" in mobile_hud
         and "float safeTop = Screen.height - safeArea.yMax;" in mobile_hud,
-    "map and action toolbar use compact dimensions that scale with the screen":
-        "float mapWidth = Mathf.Clamp(190f * scale, 148f, 190f);" in mobile_hud
-        and "float buttonHeight = 34f * scale;" in mobile_hud
-        and "float settingsWidth = 76f * scale;" in mobile_hud,
-    "inventory panel is responsive and uses the same compact text styles":
-        "float panelWidth = Mathf.Min(safeArea.width * 0.84f, 440f * scale);" in mobile_hud
+    "map toolbar has readable button dimensions and a dedicated camera toggle":
+        "float mapWidth = Mathf.Min(226f * scale, safeArea.width * 0.28f);" in mobile_hud
+        and "float cameraWidth = 116f * scale;" in mobile_hud
+        and 'DrawHudButton(cameraButton, cameraLabel' in mobile_hud
+        and 'string cameraLabel = player != null && player.IsIsometric ? "ИЗОМЕТРИЯ" : "3D КАМЕРА";' in mobile_hud,
+    "inventory panel scales to available safe area and uses the same text hierarchy":
+        "float panelWidth = Mathf.Min(safeArea.width * 0.84f, 470f * scale);" in mobile_hud
         and "gameplayHeadingStyle" in mobile_hud
         and "gameplayLabelStyle" in mobile_hud,
 }
