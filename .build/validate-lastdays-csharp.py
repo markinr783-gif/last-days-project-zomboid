@@ -1917,10 +1917,18 @@ print(f"Infected crowd deduplication validation passed: {len(crowd_dedup_checks)
 
 # Android display cutouts must not cover the main menu or survivor editor.
 safe_area_checks = {
-    "safe-area helper validates dimensions and falls back to full display":
-        "private static Rect GetSafeAreaRect()" in mobile_hud
-        and "Screen.safeArea" in mobile_hud
-        and "return new Rect(0f, 0f, Screen.width, Screen.height);" in mobile_hud,
+    "safe-area helper rejects NaN and infinity in every rectangle component":
+        all(f"float.IsNaN(safeArea.{field})" in mobile_hud and
+            f"float.IsInfinity(safeArea.{field})" in mobile_hud
+            for field in ("x", "y", "width", "height")),
+    "safe-area bounds are clamped to the current display":
+        all(f"Mathf.Clamp(safeArea.{edge}, 0f, screen{axis})" in mobile_hud
+            for edge, axis in (("xMin", "Width"), ("yMin", "Height"),
+                               ("xMax", "Width"), ("yMax", "Height"))),
+    "invalid or collapsed safe areas fall back to the full display":
+        mobile_hud.count("return new Rect(0f, 0f, screenWidth, screenHeight);") >= 2
+        and "if (xMax <= xMin || yMax <= yMin)" in mobile_hud
+        and "return Rect.MinMaxRect(xMin, yMin, xMax, yMax);" in mobile_hud,
     "main menu panel is positioned and sized from the safe area":
         "Rect safeArea = GetSafeAreaRect();" in mobile_hud[
             mobile_hud.index("private void DrawMainMenu(bool showGameOver)"):
